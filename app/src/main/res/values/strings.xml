@@ -8564,4 +8564,9 @@
     <string name="thinking_config_placeholder_high_zh">例如：高</string>
     <string name="thinking_config_write_path">写入路径</string>
     <string name="thinking_config_placeholder_high">例如：high</string>
+    <string name="manual_reply_mode">手动回复</string>
+    <string name="manual_reply_mode_desc">开启后，点击发送只会把消息加入对话，不会让 AI 回复，可以连续发送多条；点击「让他回复」后 AI 才会一次性回复所有未回复的消息。</string>
+    <string name="manual_reply_trigger">让他回复</string>
+    <string name="manual_reply_no_pending">没有待回复的消息</string>
+    <string name="manual_reply_attachment_hint">手动回复模式下，带附件或引用的消息请点击「让他回复」发送</string>
 </resources>

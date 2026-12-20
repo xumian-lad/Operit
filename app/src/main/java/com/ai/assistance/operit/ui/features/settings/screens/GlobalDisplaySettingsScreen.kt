@@ -76,6 +76,7 @@ fun GlobalDisplaySettingsScreen(
     val virtualDisplayBitrateKbps by displayPreferencesManager.virtualDisplayBitrateKbps.collectAsState(initial = 3000)
     val keepScreenOn by apiPreferences.keepScreenOnFlow.collectAsState(initial = true)
     val convertLongPastedTextToFile by userPreferences.convertLongPastedTextToFile.collectAsState(initial = true)
+    val manualReplyModeEnabled by userPreferences.manualReplyModeEnabled.collectAsState(initial = false)
     val longPastedTextFileThreshold by userPreferences.longPastedTextFileThreshold.collectAsState(
         initial = UserPreferencesManager.DEFAULT_LONG_PASTED_TEXT_FILE_THRESHOLD
     )
@@ -345,6 +346,18 @@ fun GlobalDisplaySettingsScreen(
                 onCheckedChange = {
                     scope.launch {
                         displayPreferencesManager.saveDisplaySettings(enableEnterToSend = it)
+                    }
+                },
+                backgroundColor = componentBackgroundColor
+            )
+
+            DisplayToggleItem(
+                title = stringResource(R.string.manual_reply_mode),
+                subtitle = stringResource(R.string.manual_reply_mode_desc),
+                checked = manualReplyModeEnabled,
+                onCheckedChange = {
+                    scope.launch {
+                        userPreferences.saveManualReplyModeEnabled(it)
                     }
                 },
                 backgroundColor = componentBackgroundColor

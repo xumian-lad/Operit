@@ -198,6 +198,8 @@ fun ClassicChatSettingsBar(
     // 获取聊天设置按钮右边距设置
     val chatSettingsBarRightMargin by
             userPreferencesManager.chatSettingsButtonEndPadding.collectAsState(initial = 2f)
+    val manualReplyModeEnabled by
+            userPreferencesManager.manualReplyModeEnabled.collectAsState(initial = false)
     val inputMenuToggles = InputMenuTogglePluginRegistry.changeVersion.collectAsState().value.let {
         InputMenuTogglePluginRegistry.createToggles(
             params = InputMenuToggleHookParams(
@@ -711,6 +713,27 @@ fun ClassicChatSettingsBar(
                                 onInfoClick = {
                                         infoPopupContent =
                                                 context.getString(R.string.auto_read_message) to context.getString(R.string.auto_read_desc)
+                                    showMenu = false
+                                }
+                            )
+                            SettingItem(
+                                title = stringResource(R.string.manual_reply_mode),
+                                icon = Icons.Outlined.Tune,
+                                iconTint =
+                                        if (manualReplyModeEnabled)
+                                                MaterialTheme.colorScheme.primary
+                                        else
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                isChecked = manualReplyModeEnabled,
+                                onToggle = {
+                                    scope.launch {
+                                        userPreferencesManager.saveManualReplyModeEnabled(!manualReplyModeEnabled)
+                                    }
+                                },
+                                onInfoClick = {
+                                    infoPopupContent =
+                                        context.getString(R.string.manual_reply_mode) to
+                                            context.getString(R.string.manual_reply_mode_desc)
                                     showMenu = false
                                 }
                             )

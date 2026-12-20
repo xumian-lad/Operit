@@ -66,6 +66,7 @@ import com.ai.assistance.operit.ui.features.chat.components.FullscreenInputDialo
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.rememberMentionVisualTransformation
 import com.ai.assistance.operit.ui.features.chat.components.SimpleLinearProgressIndicator
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ManualReplyTriggerButton
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
 import com.ai.assistance.operit.ui.floating.FloatingMode
@@ -117,7 +118,9 @@ fun ClassicChatInputSection(
     onPendingQueueExpandedChange: (Boolean) -> Unit = {},
     onDeletePendingQueueMessage: (Long) -> Unit = {},
     onEditPendingQueueMessage: (Long) -> Unit = {},
-    onSendPendingQueueMessage: (Long) -> Unit = {}
+    onSendPendingQueueMessage: (Long) -> Unit = {},
+    isManualReplyMode: Boolean = false,
+    onTriggerManualReply: () -> Unit = {}
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
@@ -631,6 +634,17 @@ fun ClassicChatInputSection(
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
+
+                // 手动回复模式：发送按钮旁的「让他回复」按钮
+                if (isManualReplyMode && !isProcessing) {
+                    ManualReplyTriggerButton(
+                        onClick = {
+                            onTriggerManualReply()
+                            setShowAttachmentPanel(false)
+                        }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
 
                 // Send button (发送按钮) - 确保圆形
                 Box(

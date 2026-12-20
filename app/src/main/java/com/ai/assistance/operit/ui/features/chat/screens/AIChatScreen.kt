@@ -1539,6 +1539,8 @@ private fun ChatInputBottomBar(
         )
     val convertLongPastedTextToFile by
         userPreferences.convertLongPastedTextToFile.collectAsState(initial = true)
+    val isManualReplyModeEnabled by
+        userPreferences.manualReplyModeEnabled.collectAsState(initial = false)
     val longPastedTextFileThreshold by
         userPreferences.longPastedTextFileThreshold.collectAsState(
             initial = UserPreferencesManager.DEFAULT_LONG_PASTED_TEXT_FILE_THRESHOLD
@@ -1795,7 +1797,8 @@ private fun ChatInputBottomBar(
         actualViewModel.showToast(context.getString(R.string.chat_queue_added))
     }
 
-    val sendMessage: () -> Unit = {
+    // forceAiReply: 手动回复模式下由「让他回复」触发，草稿照常发送并让 AI 回复
+    fun submitDraft(forceAiReply: Boolean) {
         coroutineScope.launch {
             if (currentChatId.isNullOrBlank()) {
                 Toast.makeText(
@@ -1838,7 +1841,24 @@ private fun ChatInputBottomBar(
                     )
                 )
             }
+            // 手动回复模式：发送只把用户消息追加到对话中，不调用 AI，等待用户点击「让他回复」
+            if (isManualReplyModeEnabled && !forceAiReply) {
+                if (attachments.isNotEmpty() || replyToMessage != null) {
+                    actualViewModel.showToast(context.getString(R.string.manual_reply_attachment_hint))
+                    return@launch
+                }
+                val visibleText = finalText.trim()
+                if (visibleText.isBlank()) {
+                    return@launch
+                }
+                actualViewModel.addVisibleUserMessageToCurrentChat(visibleText)
+                actualViewModel.updateUserMessage(TextFieldValue(""))
+                actualViewModel.resetAttachmentPanelState()
+                onRequestAutoScrollToBottom()
+                return@launch
+            }
             val shouldUseWaifuMergeSend =
+                !forceAiReply &&
                 isWaifuModeEnabled &&
                     isWaifuMergeSendEnabled &&
                     attachments.isEmpty() &&
@@ -1867,6 +1887,53 @@ private fun ChatInputBottomBar(
                     submitSource = "send"
                 )
             )
+        }
+    }
+
+    val sendMessage: () -> Unit = { submitDraft(forceAiReply = false) }
+
+    // 手动回复模式的「让他回复」：有草稿时连同草稿一起发送；没有草稿时，
+    // 把最后一条（仅追加未回复的）用户消息取出重新走正常发送流程，
+    // 之前连续追加的用户消息已在对话历史中，AI 会一并看到并回复。
+    val triggerManualReply: () -> Unit = {
+        if (userMessage.text.isNotBlank() || attachments.isNotEmpty()) {
+            submitDraft(forceAiReply = true)
+        } else {
+            coroutineScope.launch {
+                if (currentChatId.isNullOrBlank()) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.chat_please_create_new_chat),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    return@launch
+                }
+                val lastMessage = actualViewModel.chatHistory.value.lastOrNull()
+                if (lastMessage == null || lastMessage.sender != "user" || lastMessage.content.isBlank()) {
+                    actualViewModel.showToast(context.getString(R.string.manual_reply_no_pending))
+                    return@launch
+                }
+                val triggerText = lastMessage.content.trim()
+                val removedVisibleMessage =
+                    actualViewModel.removeLastVisibleUserMessageFromCurrentChat(triggerText)
+                if (!removedVisibleMessage) {
+                    actualViewModel.showToast(context.getString(R.string.manual_reply_no_pending))
+                    return@launch
+                }
+                focusManager.clearFocus()
+                actualViewModel.sendTextMessage(triggerText)
+                onRequestAutoScrollToBottom()
+                ChatInputHookRegistry.dispatchNotification(
+                    buildChatInputHookContext(
+                        eventName = ChatInputEvents.SUBMITTED,
+                        text = triggerText,
+                        selectionStart = triggerText.length,
+                        selectionEnd = triggerText.length,
+                        source = "manual_reply",
+                        submitSource = "manual_reply"
+                    )
+                )
+            }
         }
     }
 
@@ -1965,6 +2032,8 @@ private fun ChatInputBottomBar(
                         }
                     }
                 },
+                isManualReplyMode = isManualReplyModeEnabled,
+                onTriggerManualReply = triggerManualReply,
         )
     } else {
         ClassicChatInputSection(
@@ -2028,6 +2097,8 @@ private fun ChatInputBottomBar(
                         }
                     }
                 },
+                isManualReplyMode = isManualReplyModeEnabled,
+                onTriggerManualReply = triggerManualReply,
         )
     }
 }

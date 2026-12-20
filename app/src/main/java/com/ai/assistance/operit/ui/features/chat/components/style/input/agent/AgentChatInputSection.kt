@@ -144,6 +144,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.I
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuTogglePluginRegistry
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleSlots
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ManualReplyTriggerButton
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ThinkingQualitySlider
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ToolPromptManagerDialog
@@ -232,6 +233,8 @@ fun AgentChatInputSection(
     onDeletePendingQueueMessage: (Long) -> Unit = {},
     onEditPendingQueueMessage: (Long) -> Unit = {},
     onSendPendingQueueMessage: (Long) -> Unit = {},
+    isManualReplyMode: Boolean = false,
+    onTriggerManualReply: () -> Unit = {},
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
@@ -987,6 +990,19 @@ fun AgentChatInputSection(
 
                         Spacer(modifier = Modifier.width(6.dp))
 
+                        // 手动回复模式：发送按钮旁的「让他回复」按钮
+                        if (isManualReplyMode && !isProcessing) {
+                            ManualReplyTriggerButton(
+                                onClick = {
+                                    showModelSelectorPopup.value = false
+                                    showExtraSettingsPopup.value = false
+                                    onTriggerManualReply()
+                                    setShowAttachmentPanel(false)
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+
                         val actionButtonBackground =
                             when {
                                 showCancelAction -> MaterialTheme.colorScheme.error
@@ -1286,6 +1302,19 @@ fun AgentChatInputSection(
                             }
 
                             Spacer(modifier = Modifier.width(6.dp))
+
+                            // 手动回复模式：发送按钮旁的「让他回复」按钮
+                            if (isManualReplyMode && !isProcessing) {
+                                ManualReplyTriggerButton(
+                                    onClick = {
+                                        showModelSelectorPopup.value = false
+                                        showExtraSettingsPopup.value = false
+                                        onTriggerManualReply()
+                                        setShowAttachmentPanel(false)
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
 
                             val actionButtonBackground =
                                 when {
@@ -2426,6 +2455,11 @@ private fun AgentExtraSettingsPopup(
                                 context.getString(R.string.auto_read_message) to
                                     context.getString(R.string.auto_read_desc)
                         },
+                        onManualReplyInfoClick = {
+                            infoPopupContent =
+                                context.getString(R.string.manual_reply_mode) to
+                                    context.getString(R.string.manual_reply_mode_desc)
+                        },
                     )
 
                     AgentPluginSettingsGroupItem(
@@ -2828,7 +2862,13 @@ private fun AgentBehaviorSettingsGroupItem(
     onInfoClick: () -> Unit,
     onDisableStreamOutputInfoClick: () -> Unit,
     onAutoReadInfoClick: () -> Unit,
+    onManualReplyInfoClick: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val userPreferencesManager = remember(context) { UserPreferencesManager.getInstance(context) }
+    val manualReplyModeEnabled by
+        userPreferencesManager.manualReplyModeEnabled.collectAsState(initial = false)
     val valueText =
         if (disableStreamOutput) {
             stringResource(R.string.agent_menu_behavior_non_streaming)
@@ -2871,6 +2911,17 @@ private fun AgentBehaviorSettingsGroupItem(
                 isChecked = isAutoReadEnabled,
                 onToggle = onToggleAutoRead,
                 onInfoClick = onAutoReadInfoClick,
+            )
+            AgentSimpleToggleSettingItem(
+                title = stringResource(R.string.manual_reply_mode),
+                icon = Icons.Outlined.Tune,
+                isChecked = manualReplyModeEnabled,
+                onToggle = {
+                    scope.launch {
+                        userPreferencesManager.saveManualReplyModeEnabled(!manualReplyModeEnabled)
+                    }
+                },
+                onInfoClick = onManualReplyInfoClick,
             )
         }
     }

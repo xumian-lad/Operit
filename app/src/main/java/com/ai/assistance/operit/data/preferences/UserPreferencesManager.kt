@@ -315,6 +315,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
             booleanPreferencesKey("convert_long_pasted_text_to_file")
         private val LONG_PASTED_TEXT_FILE_THRESHOLD =
             intPreferencesKey("long_pasted_text_file_threshold")
+        // 手动回复模式：发送只追加用户消息，不触发 AI，需手动点击「让他回复」
+        private val MANUAL_REPLY_MODE_ENABLED =
+            booleanPreferencesKey("manual_reply_mode_enabled")
 
         // 最近使用颜色
         private val RECENT_COLORS = stringPreferencesKey("recent_colors")
@@ -639,6 +642,11 @@ class UserPreferencesManager private constructor(private val context: Context) {
                 ?: DEFAULT_LONG_PASTED_TEXT_FILE_THRESHOLD
         }
 
+    val manualReplyModeEnabled: Flow<Boolean> =
+        context.userPreferencesDataStore.data.map { preferences ->
+            preferences[MANUAL_REPLY_MODE_ENABLED] ?: false
+        }
+
     // 获取最近使用颜色
     val recentColorsFlow: Flow<List<Int>> =
         context.userPreferencesDataStore.data.map { preferences ->
@@ -708,6 +716,12 @@ class UserPreferencesManager private constructor(private val context: Context) {
     suspend fun saveConvertLongPastedTextToFile(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[CONVERT_LONG_PASTED_TEXT_TO_FILE] = enabled
+        }
+    }
+
+    suspend fun saveManualReplyModeEnabled(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[MANUAL_REPLY_MODE_ENABLED] = enabled
         }
     }
 

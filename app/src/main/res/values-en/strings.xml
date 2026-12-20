@@ -8576,4 +8576,9 @@
     <string name="thinking_config_placeholder_high_zh">e.g. high</string>
     <string name="thinking_config_write_path">Write path</string>
     <string name="thinking_config_placeholder_high">e.g. high</string>
+    <string name="manual_reply_mode">Manual Reply</string>
+    <string name="manual_reply_mode_desc">When on, Send only adds your message to the conversation without asking the AI, so you can send several messages in a row. Tap \"Let It Reply\" to have the AI answer all pending messages at once.</string>
+    <string name="manual_reply_trigger">Let It Reply</string>
+    <string name="manual_reply_no_pending">No messages waiting for a reply</string>
+    <string name="manual_reply_attachment_hint">In Manual Reply mode, send messages with attachments or quotes using \"Let It Reply\"</string>
 </resources>
