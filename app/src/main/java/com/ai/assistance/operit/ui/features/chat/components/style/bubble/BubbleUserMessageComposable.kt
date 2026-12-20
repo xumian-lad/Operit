@@ -130,6 +130,11 @@ fun BubbleUserMessageComposable(
         }
     val textContent = parseResult.processedText
     val trailingAttachments = parseResult.trailingAttachments
+    // 本地文件还在的图片附件，用于在气泡上方显示缩略图
+    val localImageAttachments =
+        remember(trailingAttachments) {
+            trailingAttachments.filter { isLocalImageAttachment(it) }
+        }
     val replyInfo = parseResult.replyInfo
     val imageLinks = parseResult.imageLinks
     val proxySenderName = if (isHiddenPlaceholder) null else parseResult.proxySenderName
@@ -258,8 +263,18 @@ fun BubbleUserMessageComposable(
             }
         }
 
-        // Display image links from pool
-        if (imageLinks.isNotEmpty()) {
+        // 图片缩略图：
+        // - 池中图片（直接图片处理模式的 <link>）有位图时显示位图；
+        // - 普通图片附件（未开直接图片处理时只有 <attachment type="image/*">）用本地文件显示缩略图，
+        //   池图片过期但本地文件还在时也用它，避免只剩一个「图片已过期」的小标签。
+        // 已经以缩略图显示的图片附件不再重复显示为附件标签。
+        val poolBitmaps = imageLinks.filter { it.bitmap != null }
+        val imageFileThumbnails =
+            if (poolBitmaps.isEmpty()) localImageAttachments else emptyList()
+        val showExpiredImageTags = localImageAttachments.isEmpty()
+        if (poolBitmaps.isNotEmpty() || imageFileThumbnails.isNotEmpty() ||
+            (showExpiredImageTags && imageLinks.isNotEmpty())
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -291,18 +306,46 @@ fun BubbleUserMessageComposable(
                             )
                         }
                     } ?: run {
-                        // 图片已过期，显示为附件标签
-                        AttachmentTag(
-                            attachment = AttachmentData(
-                                id = imageLink.id,
-                                filename = context.getString(R.string.image_expired),
-                                type = "image/*",
-                                size = 0L,
-                                content = ""
-                            ),
-                            textColor = textColor,
-                            backgroundColor = backgroundColor,
-                            enabled = enableDialogs
+                        if (showExpiredImageTags) {
+                            // 图片已过期且没有本地文件，显示为附件标签
+                            AttachmentTag(
+                                attachment = AttachmentData(
+                                    id = imageLink.id,
+                                    filename = context.getString(R.string.image_expired),
+                                    type = "image/*",
+                                    size = 0L,
+                                    content = ""
+                                ),
+                                textColor = textColor,
+                                backgroundColor = backgroundColor,
+                                enabled = enableDialogs
+                            )
+                        }
+                    }
+                }
+                imageFileThumbnails.forEach { attachment ->
+                    Card(
+                        modifier = Modifier
+                            .size(120.dp)
+                            .clickable(enabled = enableDialogs) {
+                                selectedChatAttachment.value =
+                                    ChatAttachment(
+                                        id = attachment.id,
+                                        filename = attachment.filename,
+                                        mimeType = attachment.type,
+                                        size = attachment.size,
+                                        content = attachment.content
+                                    )
+                                showContentPreview.value = true
+                            },
+                        shape = RoundedCornerShape(8.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Image(
+                            painter = rememberAsyncImagePainter(model = localImageModel(attachment.id)),
+                            contentDescription = attachment.filename,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
                         )
                     }
                 }
@@ -310,7 +353,8 @@ fun BubbleUserMessageComposable(
         }
 
         // Display trailing attachments above the message bubble
-        if (trailingAttachments.isNotEmpty()) {
+        val chipAttachments = trailingAttachments.filterNot { it in localImageAttachments }
+        if (chipAttachments.isNotEmpty()) {
             // Display attachment row above the bubble
             Row(
                 modifier = Modifier
@@ -319,7 +363,7 @@ fun BubbleUserMessageComposable(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                trailingAttachments.forEach { attachment ->
+                chipAttachments.forEach { attachment ->
                     AttachmentTag(
                         attachment = attachment,
                         textColor = textColor,
@@ -1102,3 +1146,18 @@ private fun AttachmentTag(
         }
     }
 }
+
+/** 图片附件且本地文件存在（或是 content:// 地址），可以直接用 Coil 显示缩略图。 */
+private fun isLocalImageAttachment(attachment: AttachmentData): Boolean {
+    if (!attachment.type.startsWith("image/")) return false
+    val id = attachment.id
+    return when {
+        id.startsWith("content://") -> true
+        id.startsWith("file://") -> File(Uri.parse(id).path.orEmpty()).exists()
+        id.startsWith("/") -> File(id).exists()
+        else -> false
+    }
+}
+
+private fun localImageModel(id: String): Any =
+    if (id.startsWith("/")) File(id) else Uri.parse(id)
