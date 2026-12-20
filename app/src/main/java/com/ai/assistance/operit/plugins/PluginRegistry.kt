@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.plugins
 
+import com.ai.assistance.operit.plugins.sticker.StickerPlugin
 import com.ai.assistance.operit.plugins.toolbox.ToolboxPlugin
 import com.ai.assistance.operit.plugins.toolpkg.ToolPkgCommonBridgePlugin
 import com.ai.assistance.operit.plugins.workflow.WorkflowLifecyclePlugin
@@ -33,6 +34,7 @@ object PluginRegistry {
         register(ToolboxPlugin)
         register(ToolPkgCommonBridgePlugin)
         register(WorkflowLifecyclePlugin)
+        register(StickerPlugin)
         installAll()
     }
 

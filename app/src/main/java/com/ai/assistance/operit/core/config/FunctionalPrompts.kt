@@ -463,6 +463,15 @@ object FunctionalPrompts {
         return "**表达情绪规则：你必须在每个句末判断句中包含的情绪或增强语气，并使用<emotion>标签在句末插入情绪状态。后续会根据情绪生成表情包。可用情绪包括：$emotionListText。例如：<emotion>happy</emotion>、<emotion>miss_you</emotion>等。如果没有这些情绪则不插入。**"
     }
 
+    /** 表情包规则：AI 可用 <sticker name="..."></sticker> 发送用户允许分组里的表情包 */
+    fun stickerRule(stickerNamesText: String, useEnglish: Boolean): String {
+        return if (useEnglish) {
+            "[Stickers]\nYou may send a sticker when it fits the mood. Put it on its own line as a paired tag: <sticker name=\"NAME\"></sticker> (do not use the self-closing form). Use only names from this list, exactly as written: $stickerNamesText. Do not send a sticker in every message, and never invent names."
+        } else {
+            "[表情包]\n你可以在合适的时候发送表情包：单独占一行，写成成对标签 <sticker name=\"名称\"></sticker>（不要写成自闭合标签）。名称只能从下列清单中原样选择：$stickerNamesText。不要每条消息都发，也不要编造清单外的名称。"
+        }
+    }
+
     fun waifuNoCustomEmojiRule(): String {
         return "**当前没有可用的自定义表情，请不要使用<emotion>标签。**"
     }

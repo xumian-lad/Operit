@@ -71,6 +71,75 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     private fun builtinInitializedKey(target: ActivePrompt) =
         booleanPreferencesKey("${targetPrefix(target)}builtin_emojis_initialized")
 
+    /** 允许 AI 通过 <sticker> 标签发送的表情分组（按角色卡/角色组独立，默认空集＝不允许） */
+    private fun aiAllowedCategoriesKey(target: ActivePrompt) =
+        stringSetPreferencesKey("${targetPrefix(target)}ai_allowed_categories")
+
+    fun getAiAllowedCategories(target: ActivePrompt): Flow<Set<String>> {
+        return context.customEmojiDataStore.data.map { preferences ->
+            preferences[aiAllowedCategoriesKey(target)] ?: emptySet()
+        }
+    }
+
+    suspend fun setAiAllowedCategories(target: ActivePrompt, categories: Set<String>) {
+        context.customEmojiDataStore.edit { preferences ->
+            if (categories.isEmpty()) {
+                preferences.remove(aiAllowedCategoriesKey(target))
+            } else {
+                preferences[aiAllowedCategoriesKey(target)] = categories
+            }
+        }
+    }
+
+    suspend fun setCategoryAiAllowed(target: ActivePrompt, category: String, allowed: Boolean) {
+        context.customEmojiDataStore.edit { preferences ->
+            val current = preferences[aiAllowedCategoriesKey(target)] ?: emptySet()
+            val updated = if (allowed) current + category else current - category
+            if (updated.isEmpty()) {
+                preferences.remove(aiAllowedCategoriesKey(target))
+            } else {
+                preferences[aiAllowedCategoriesKey(target)] = updated
+            }
+        }
+    }
+
+    /** 重命名分组：同时更新表情归属、分组列表和 AI 可用分组 */
+    suspend fun renameCategory(target: ActivePrompt, oldName: String, newName: String) {
+        context.customEmojiDataStore.edit { preferences ->
+            val currentList = decodeCustomEmojis(preferences[customEmojisKey(target)] ?: "[]")
+            val updatedList = currentList.map { emoji ->
+                if (emoji.emotionCategory == oldName) {
+                    emoji.copy(
+                        emotionCategory = newName,
+                        isBuiltInCategory = newName in BUILTIN_EMOTIONS
+                    )
+                } else {
+                    emoji
+                }
+            }
+            preferences[customEmojisKey(target)] = json.encodeToString(updatedList)
+
+            val currentCategories = preferences[categoriesKey(target)] ?: emptySet()
+            preferences[categoriesKey(target)] = (currentCategories - oldName) + newName
+
+            val allowed = preferences[aiAllowedCategoriesKey(target)] ?: emptySet()
+            if (oldName in allowed) {
+                preferences[aiAllowedCategoriesKey(target)] = (allowed - oldName) + newName
+            }
+            AppLogger.d(TAG, "Renamed category: $oldName -> $newName for target: $target")
+        }
+    }
+
+    suspend fun updateEmojiName(target: ActivePrompt, emojiId: String, name: String) {
+        context.customEmojiDataStore.edit { preferences ->
+            val currentList = decodeCustomEmojis(preferences[customEmojisKey(target)] ?: "[]")
+            val updatedList = currentList.map { emoji ->
+                if (emoji.id == emojiId) emoji.copy(name = name) else emoji
+            }
+            preferences[customEmojisKey(target)] = json.encodeToString(updatedList)
+        }
+    }
+
     private fun decodeCustomEmojis(jsonString: String): List<CustomEmoji> {
         return try {
             json.decodeFromString<List<CustomEmoji>>(jsonString)
@@ -128,6 +197,15 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
             } else {
                 preferences[categoriesKey(target)] = updatedCategories
             }
+            val allowed = preferences[aiAllowedCategoriesKey(target)] ?: emptySet()
+            if (category in allowed) {
+                val updatedAllowed = allowed - category
+                if (updatedAllowed.isEmpty()) {
+                    preferences.remove(aiAllowedCategoriesKey(target))
+                } else {
+                    preferences[aiAllowedCategoriesKey(target)] = updatedAllowed
+                }
+            }
             AppLogger.d(TAG, "Deleted category: $category from target: $target")
         }
     }
@@ -177,6 +255,7 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
             preferences[customEmojisKey(target)] = "[]"
             preferences.remove(categoriesKey(target))
             preferences.remove(builtinInitializedKey(target))
+            preferences.remove(aiAllowedCategoriesKey(target))
             AppLogger.d(TAG, "Cleared all emojis for target: $target")
         }
     }
@@ -202,6 +281,7 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
             preferences.remove(customEmojisKey(target))
             preferences.remove(categoriesKey(target))
             preferences.remove(builtinInitializedKey(target))
+            preferences.remove(aiAllowedCategoriesKey(target))
         }
     }
 

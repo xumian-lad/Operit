@@ -49,12 +49,24 @@ fun CustomEmojiManagementScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
+    val aiAllowedCategories by viewModel.aiAllowedCategories.collectAsState()
 
     var showCreateCategoryDialog by remember { mutableStateOf(false) }
     var showDeleteCategoryDialog by remember { mutableStateOf(false) }
     var showDeleteEmojiDialog by remember { mutableStateOf<CustomEmoji?>(null) }
     var showImagePreview by remember { mutableStateOf<Uri?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showRenameCategoryDialog by remember { mutableStateOf(false) }
+    var editingEmoji by remember { mutableStateOf<CustomEmoji?>(null) }
+
+    // 表情包导入：.txt / .json（名称:链接 或 {name,url,group}），.docx（文字链接 + 内嵌图片）
+    val stickerImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.importStickers(uri)
+        }
+    }
 
     // 图片选择器
     // ACTION_OPEN_DOCUMENT with EXTRA_ALLOW_MULTIPLE keeps the per-URI grant of
@@ -200,6 +212,76 @@ fun CustomEmojiManagementScreen(
                 }
             }
 
+            // 重命名分组 / 导入表情包
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = { showRenameCategoryDialog = true },
+                    enabled = selectedCategory.isNotBlank(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.sticker_rename_group), fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = {
+                        stickerImportLauncher.launch(
+                            arrayOf(
+                                "text/plain",
+                                "application/json",
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                "application/octet-stream"
+                            )
+                        )
+                    },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.UploadFile,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.sticker_import), fontSize = 12.sp)
+                }
+            }
+
+            // 允许 AI 使用当前分组
+            if (selectedCategory.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.sticker_ai_allowed_title, selectedCategory),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.sticker_ai_allowed_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = selectedCategory in aiAllowedCategories,
+                        onCheckedChange = { viewModel.setCategoryAiAllowed(selectedCategory, it) }
+                    )
+                }
+            }
+
             // 提示信息
             if (emojis.isEmpty()) {
                 Box(
@@ -220,7 +302,7 @@ fun CustomEmojiManagementScreen(
                         showImagePreview = viewModel.getEmojiUri(emoji)
                     },
                     onEmojiLongClick = { emoji ->
-                        showDeleteEmojiDialog = emoji
+                        editingEmoji = emoji
                     },
                     getEmojiUri = { viewModel.getEmojiUri(it) },
                     modifier = Modifier.fillMaxSize()
@@ -238,13 +320,82 @@ fun CustomEmojiManagementScreen(
 
     // 新建类别对话框
     if (showCreateCategoryDialog) {
-        CreateCategoryDialog(
+        CategoryNameDialog(
+            title = stringResource(R.string.create_category),
+            initialName = "",
+            confirmText = stringResource(R.string.create),
             onDismiss = { showCreateCategoryDialog = false },
-            onCreate = { categoryName ->
+            onConfirm = { categoryName ->
                 scope.launch {
                     if (viewModel.createCategory(categoryName)) {
                         showCreateCategoryDialog = false
                     }
+                }
+            }
+        )
+    }
+
+    // 重命名分组对话框
+    if (showRenameCategoryDialog) {
+        CategoryNameDialog(
+            title = stringResource(R.string.sticker_rename_group),
+            initialName = selectedCategory,
+            confirmText = stringResource(R.string.sticker_rename_confirm),
+            onDismiss = { showRenameCategoryDialog = false },
+            onConfirm = { newName ->
+                scope.launch {
+                    if (viewModel.renameCategory(selectedCategory, newName)) {
+                        showRenameCategoryDialog = false
+                    }
+                }
+            }
+        )
+    }
+
+    // 表情包编辑（改名 / 删除）对话框
+    editingEmoji?.let { emoji ->
+        var nameInput by remember(emoji.id) { mutableStateOf(emoji.name) }
+        AlertDialog(
+            onDismissRequest = { editingEmoji = null },
+            title = { Text(stringResource(R.string.sticker_edit_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text(stringResource(R.string.sticker_name_label)) },
+                        supportingText = { Text(stringResource(R.string.sticker_name_hint)) },
+                        singleLine = true
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = {
+                            showDeleteEmojiDialog = emoji
+                            editingEmoji = null
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.delete_emoji))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.renameEmoji(emoji.id, nameInput)
+                        editingEmoji = null
+                    }
+                ) {
+                    Text(stringResource(R.string.sticker_rename_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingEmoji = null }) {
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -485,10 +636,27 @@ private fun EmojiCard(
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
                 model = uri,
-                contentDescription = emoji.emotionCategory,
+                contentDescription = emoji.name.ifBlank { emoji.emotionCategory },
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
+
+            if (emoji.name.isNotBlank()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                ) {
+                    Text(
+                        text = emoji.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                }
+            }
 
             if (showDeleteIcon) {
                 Icon(
@@ -506,20 +674,24 @@ private fun EmojiCard(
 }
 
 /**
- * 新建类别对话框
+ * 分组名称对话框（新建 / 重命名共用）
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CreateCategoryDialog(
+private fun CategoryNameDialog(
+    title: String,
+    initialName: String,
+    confirmText: String,
     onDismiss: () -> Unit,
-    onCreate: (String) -> Unit
+    onConfirm: (String) -> Unit
 ) {
-    var categoryName by remember { mutableStateOf("") }
+    val nameRegex = remember { Regex("^[\\p{L}\\p{N}_-]{0,32}$") }
+    var categoryName by remember { mutableStateOf(initialName) }
     var isError by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.create_category)) },
+        title = { Text(title) },
         text = {
             Column {
                 Text(stringResource(R.string.category_name_hint))
@@ -527,8 +699,8 @@ private fun CreateCategoryDialog(
                 OutlinedTextField(
                     value = categoryName,
                     onValueChange = {
-                        categoryName = it.lowercase()
-                        isError = !it.matches(Regex("^[a-z0-9_]*$"))
+                        categoryName = it.trim()
+                        isError = !categoryName.matches(nameRegex)
                     },
                     label = { Text(stringResource(R.string.category_name)) },
                     isError = isError,
@@ -543,10 +715,10 @@ private fun CreateCategoryDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onCreate(categoryName) },
+                onClick = { onConfirm(categoryName) },
                 enabled = categoryName.isNotBlank() && !isError
             ) {
-                Text(stringResource(R.string.create))
+                Text(confirmText)
             }
         },
         dismissButton = {

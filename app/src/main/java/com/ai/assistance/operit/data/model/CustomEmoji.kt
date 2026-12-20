@@ -11,6 +11,7 @@ import java.util.UUID
  * @property fileName 文件名（如 "uuid.jpg"），不包含路径
  * @property isBuiltInCategory 是否为内置类别
  * @property createdAt 创建时间戳
+ * @property name 表情包名称（AI 通过 <sticker name="..."></sticker> 引用；旧数据为空串）
  * 
  * 注意：只存储fileName，完整路径在使用时会根据当前角色目标动态构建。
  */
@@ -20,6 +21,7 @@ data class CustomEmoji(
     val emotionCategory: String,
     val fileName: String,
     val isBuiltInCategory: Boolean,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val name: String = ""
 )
 

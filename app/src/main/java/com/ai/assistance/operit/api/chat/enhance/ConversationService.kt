@@ -619,6 +619,8 @@ class ConversationService(
                 AppLogger.d("petRules", avatarMoodRulesText)
                 // 跨窗口记忆：同一角色上一个对话的最近 N 条消息（只进提示词，不写入当前对话）
                 val previousWindowHistoryText = buildPreviousWindowHistoryText(chatId)
+                // 表情包：列出当前角色允许 AI 使用的表情包名称
+                val stickerRulesText = buildStickerRulesText(useEnglish)
 
                 // 构建最终的系统提示词
                 val finalSystemPrompt = buildString {
@@ -630,6 +632,7 @@ class ConversationService(
                         append("\n</assistant_role>")
                     }
                     append(waifuRulesText)
+                    append(stickerRulesText)
                     append(previousWindowHistoryText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
                         append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")
@@ -1072,6 +1075,14 @@ class ConversationService(
             lines.forEach { append(it).append("\n") }
             append("</previous_window_history>")
         }
+    }
+
+    private suspend fun buildStickerRulesText(useEnglish: Boolean): String {
+        val target = activePromptManager.getActivePrompt()
+        val names = customEmojiRepository.getAiStickerNames(target)
+        if (names.isEmpty()) return ""
+        val separator = if (useEnglish) ", " else "、"
+        return "\n\n" + FunctionalPrompts.stickerRule(names.joinToString(separator), useEnglish)
     }
 
     private fun compactHistoryContent(content: String): String {

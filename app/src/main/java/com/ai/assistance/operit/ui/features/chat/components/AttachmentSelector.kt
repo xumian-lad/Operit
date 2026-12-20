@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.ScreenshotMonitor
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -77,6 +78,7 @@ import com.ai.assistance.operit.R
 import com.ai.assistance.operit.core.tools.AIToolHandler
 import com.ai.assistance.operit.core.tools.packTool.PackageManager as ToolPackageManager
 import com.ai.assistance.operit.data.skill.SkillRepository
+import com.ai.assistance.operit.ui.features.chat.components.sticker.StickerPickerDialog
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.core.content.ContextCompat
@@ -106,6 +108,7 @@ fun AttachmentSelectorPanel(
     )
 
     var showPackageDialog by remember { mutableStateOf(false) }
+    var showStickerPicker by remember { mutableStateOf(false) }
 
     // 文件/图片选择器启动器
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -225,6 +228,11 @@ fun AttachmentSelectorPanel(
                                         icon = Icons.Default.AutoAwesome,
                                         label = context.getString(R.string.attachment_package),
                                         onClick = { showPackageDialog = true }
+                                ),
+                                AttachmentPanelItem(
+                                        icon = Icons.Default.EmojiEmotions,
+                                        label = context.getString(R.string.attachment_sticker),
+                                        onClick = { showStickerPicker = true }
                                 )
                         )
 
@@ -312,6 +320,16 @@ fun AttachmentSelectorPanel(
         }
     }
 
+    // 表情包选择：选中后作为图片附件加入
+    StickerPickerDialog(
+        visible = showStickerPicker,
+        onDismiss = { showStickerPicker = false },
+        onStickerPicked = { path ->
+            onAttachImage(path)
+            onDismiss()
+        }
+    )
+
     // 包选择对话框
     PackageSelectorDialog(
         visible = showPackageDialog,
@@ -347,6 +365,7 @@ fun AttachmentSelectorPopupPanel(
     )
 
     var showPackageDialog by remember { mutableStateOf(false) }
+    var showStickerPicker by remember { mutableStateOf(false) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.GetMultipleContents()
@@ -431,6 +450,11 @@ fun AttachmentSelectorPopupPanel(
                             icon = Icons.Default.AutoAwesome,
                             label = context.getString(R.string.attachment_package),
                             onClick = { showPackageDialog = true }
+                    ),
+                    AttachmentPanelItem(
+                            icon = Icons.Default.EmojiEmotions,
+                            label = context.getString(R.string.attachment_sticker),
+                            onClick = { showStickerPicker = true }
                     )
             )
 
@@ -501,6 +525,16 @@ fun AttachmentSelectorPopupPanel(
             }
         }
     }
+
+    // 表情包选择：选中后作为图片附件加入
+    StickerPickerDialog(
+        visible = showStickerPicker,
+        onDismiss = { showStickerPicker = false },
+        onStickerPicked = { path ->
+            onAttachImage(path)
+            onDismiss()
+        }
+    )
 
     // 包选择对话框
     PackageSelectorDialog(

@@ -30,6 +30,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.operit.data.model.ChatMessage
+import com.ai.assistance.operit.ui.features.chat.components.sticker.rememberStickerFile
+import com.ai.assistance.operit.util.StickerTags
 import com.ai.assistance.operit.ui.common.markdown.StreamMarkdownRenderer
 import com.ai.assistance.operit.ui.common.markdown.StreamMarkdownRendererState
 import com.ai.assistance.operit.ui.features.chat.components.ChatMessageHeightMemory
@@ -221,6 +223,15 @@ fun BubbleAiMessageComposable(
             null
         }
     }
+    // 整条消息只有一个表情包标签时，像图片消息一样不画气泡
+    val stickerOnlyName = remember(message.content, message.contentStream) {
+        if (message.contentStream == null) {
+            StickerTags.singleStickerName(message.content)
+        } else {
+            null
+        }
+    }
+    val stickerOnlyFile = rememberStickerFile(stickerOnlyName)
     val shouldUseExpandedBubbleLayout =
         rendererState.renderNodes.any { node -> node.type in ExpandedBubbleLayoutNodeTypes }
     val sizeTrackingModifier =
@@ -355,6 +366,16 @@ fun BubbleAiMessageComposable(
                             .widthIn(max = maxBubbleWidth)
                             .heightIn(max = 80.dp)
                             .clip(RoundedCornerShape(16.dp)),
+                        contentScale = ContentScale.Fit,
+                    )
+                } else if (stickerOnlyFile != null) {
+                    AsyncImage(
+                        model = stickerOnlyFile,
+                        contentDescription = stickerOnlyName,
+                        modifier = Modifier
+                            .widthIn(max = 160.dp)
+                            .heightIn(max = 160.dp)
+                            .clip(RoundedCornerShape(8.dp)),
                         contentScale = ContentScale.Fit,
                     )
                 } else {
@@ -560,6 +581,16 @@ fun BubbleAiMessageComposable(
                             .heightIn(max = 80.dp)
                             .clip(RoundedCornerShape(16.dp)),
                         contentScale = ContentScale.Fit
+                    )
+                } else if (stickerOnlyFile != null) {
+                    AsyncImage(
+                        model = stickerOnlyFile,
+                        contentDescription = stickerOnlyName,
+                        modifier = Modifier
+                            .widthIn(max = 160.dp)
+                            .heightIn(max = 160.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Fit,
                     )
                 } else {
                     // Message bubble

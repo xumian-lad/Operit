@@ -91,6 +91,15 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
         initialValue = emptyList()
     )
 
+    /** 允许 AI 使用的分组 */
+    val aiAllowedCategories: StateFlow<Set<String>> = activePrompt
+        .flatMapLatest { prompt -> repository.getAiAllowedCategories(prompt) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptySet()
+        )
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -209,6 +218,58 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
         _selectedCategory.value = categoryName
         _successMessage.value = appContext.getString(R.string.category_created)
         return true
+    }
+
+    fun setCategoryAiAllowed(category: String, allowed: Boolean) {
+        viewModelScope.launch {
+            repository.setCategoryAiAllowed(activePrompt.value, category, allowed)
+        }
+    }
+
+    suspend fun renameCategory(oldName: String, newName: String): Boolean {
+        val result = repository.renameCategory(activePrompt.value, oldName, newName.trim())
+        return if (result.isSuccess) {
+            _selectedCategory.value = newName.trim()
+            _successMessage.value = appContext.getString(R.string.sticker_group_renamed)
+            true
+        } else {
+            _errorMessage.value = result.exceptionOrNull()?.message
+                ?: appContext.getString(R.string.sticker_group_rename_failed)
+            false
+        }
+    }
+
+    fun renameEmoji(emojiId: String, name: String) {
+        viewModelScope.launch {
+            repository.renameEmoji(activePrompt.value, emojiId, name)
+            _successMessage.value = appContext.getString(R.string.sticker_renamed)
+        }
+    }
+
+    /** 从 txt/json/docx 导入表情包，未指定分组的条目放进当前选中分组 */
+    fun importStickers(uri: Uri) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            _successMessage.value = null
+            try {
+                val result = repository.importStickersFromUri(activePrompt.value, uri, _selectedCategory.value)
+                if (result.successCount == 0 && result.failCount == 0) {
+                    _errorMessage.value = appContext.getString(R.string.sticker_import_nothing)
+                } else {
+                    _successMessage.value = appContext.getString(
+                        R.string.sticker_import_result,
+                        result.successCount,
+                        result.failCount
+                    )
+                }
+            } catch (e: Exception) {
+                AppLogger.e(tag, "Failed to import stickers from $uri", e)
+                _errorMessage.value = appContext.getString(R.string.sticker_import_failed, e.message ?: e.toString())
+            } finally {
+                _isLoading.value = false
+            }
+        }
     }
 
     fun getEmojiUri(emoji: CustomEmoji): Uri {

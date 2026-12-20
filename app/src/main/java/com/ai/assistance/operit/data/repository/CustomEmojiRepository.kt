@@ -9,7 +9,12 @@ import com.ai.assistance.operit.data.model.ActivePrompt
 import com.ai.assistance.operit.data.model.CustomEmoji
 import com.ai.assistance.operit.data.preferences.ActivePromptManager
 import com.ai.assistance.operit.data.preferences.CustomEmojiPreferences
+import com.ai.assistance.operit.data.importer.ImportFileReader
+import com.ai.assistance.operit.data.importer.StickerImportParser
 import com.ai.assistance.operit.util.AppLogger
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -42,6 +47,27 @@ class CustomEmojiRepository private constructor(private val context: Context) {
         private const val TAG = "CustomEmojiRepository"
         private const val EMOJI_DIR = "custom_emoji"
         private val SUPPORTED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
+        // 分组名会作为目录名和 <emotion> 取值：允许各语言字母、数字、下划线、短横线
+        private val CATEGORY_NAME_REGEX = Regex("^[\\p{L}\\p{N}_-]{1,32}$")
+        private val INVALID_CATEGORY_CHARS = Regex("[^\\p{L}\\p{N}_-]")
+        private val MIME_EXTENSIONS = mapOf(
+            "image/jpeg" to "jpg",
+            "image/jpg" to "jpg",
+            "image/png" to "png",
+            "image/gif" to "gif",
+            "image/webp" to "webp"
+        )
+        /** 系统提示词里最多列出的表情包名称数量，避免提示词过长 */
+        const val MAX_AI_STICKER_NAMES = 300
+    }
+
+    data class StickerImportResult(val successCount: Int, val failCount: Int)
+
+    private val httpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
     }
 
     private val preferences = CustomEmojiPreferences.getInstance(context)
@@ -96,7 +122,8 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     suspend fun addCustomEmoji(
         target: ActivePrompt,
         category: String,
-        sourceUri: Uri
+        sourceUri: Uri,
+        name: String = ""
     ): Result<CustomEmoji> = withContext(Dispatchers.IO) {
         try {
             initializeBuiltinEmojis(target)
@@ -129,7 +156,8 @@ class CustomEmojiRepository private constructor(private val context: Context) {
             val emoji = CustomEmoji(
                 emotionCategory = category,
                 fileName = fileName,
-                isBuiltInCategory = category in CustomEmojiPreferences.BUILTIN_EMOTIONS
+                isBuiltInCategory = category in CustomEmojiPreferences.BUILTIN_EMOTIONS,
+                name = name.ifBlank { getFileNameFromUri(sourceUri)?.substringBeforeLast('.').orEmpty() }
             )
 
             preferences.addCategory(target, category)
@@ -259,6 +287,7 @@ class CustomEmojiRepository private constructor(private val context: Context) {
         }
 
         preferences.setCustomEmojis(target, copiedEmojis)
+        preferences.setAiAllowedCategories(target, preferences.getAiAllowedCategories(source).first())
         preferences.setBuiltinEmojisInitialized(target, true)
     }
 
@@ -290,7 +319,199 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     fun isValidCategoryName(categoryName: String): Boolean {
-        return categoryName.matches(Regex("^[a-z0-9_]+$"))
+        return categoryName.matches(CATEGORY_NAME_REGEX)
+    }
+
+    /** 把导入文件里的分组名整理成合法分组名（非法字符替换为下划线，截断到 32 字符）。 */
+    fun sanitizeCategoryName(raw: String): String {
+        return raw.trim().replace(INVALID_CATEGORY_CHARS, "_").take(32)
+    }
+
+    suspend fun renameCategory(target: ActivePrompt, oldName: String, newName: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                if (!isValidCategoryName(newName)) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException(context.getString(R.string.invalid_category_name))
+                    )
+                }
+                if (oldName == newName) return@withContext Result.success(Unit)
+                if (categoryExists(target, newName)) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException(context.getString(R.string.category_already_exists))
+                    )
+                }
+                val oldDir = getCategoryDir(target, oldName)
+                val newDir = getCategoryDir(target, newName)
+                if (oldDir.exists() && !oldDir.renameTo(newDir)) {
+                    return@withContext Result.failure(
+                        IllegalStateException(context.getString(R.string.sticker_group_rename_failed))
+                    )
+                }
+                preferences.renameCategory(target, oldName, newName)
+                Result.success(Unit)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Error renaming category $oldName -> $newName for target: $target", e)
+                Result.failure(e)
+            }
+        }
+
+    suspend fun renameEmoji(target: ActivePrompt, emojiId: String, name: String) {
+        preferences.updateEmojiName(target, emojiId, name.trim())
+    }
+
+    fun getAiAllowedCategories(target: ActivePrompt): Flow<Set<String>> =
+        preferences.getAiAllowedCategories(target)
+
+    suspend fun setCategoryAiAllowed(target: ActivePrompt, category: String, allowed: Boolean) {
+        preferences.setCategoryAiAllowed(target, category, allowed)
+    }
+
+    /** AI 可用的表情包名称（只取允许分组里有名称的表情，去重，最多 [MAX_AI_STICKER_NAMES] 个）。 */
+    suspend fun getAiStickerNames(target: ActivePrompt): List<String> {
+        initializeBuiltinEmojis(target)
+        val allowed = preferences.getAiAllowedCategories(target).first()
+        if (allowed.isEmpty()) return emptyList()
+        return preferences.getCustomEmojisFlow(target).first()
+            .filter { it.emotionCategory in allowed && it.name.isNotBlank() }
+            .map { it.name.trim() }
+            .distinct()
+            .take(MAX_AI_STICKER_NAMES)
+    }
+
+    /**
+     * 按名称查找当前角色目标的表情包文件。AI 发送时只匹配允许分组（[onlyAiAllowed]），
+     * 渲染时匹配全部分组（用户可能手动输入了标签）。
+     */
+    suspend fun findStickerFile(target: ActivePrompt, name: String, onlyAiAllowed: Boolean): File? =
+        withContext(Dispatchers.IO) {
+            val trimmed = name.trim()
+            if (trimmed.isEmpty()) return@withContext null
+            val allowed = if (onlyAiAllowed) preferences.getAiAllowedCategories(target).first() else null
+            val emoji = preferences.getCustomEmojisFlow(target).first().firstOrNull { emoji ->
+                emoji.name.trim() == trimmed && (allowed == null || emoji.emotionCategory in allowed)
+            } ?: return@withContext null
+            getEmojiFile(target, emoji).takeIf { it.exists() }
+        }
+
+    suspend fun findStickerFileForActiveTarget(name: String): File? {
+        return findStickerFile(activePromptManager.getActivePrompt(), name, onlyAiAllowed = false)
+    }
+
+    suspend fun getActiveTarget(): ActivePrompt = activePromptManager.getActivePrompt()
+
+    /** 从字节写入一个表情（docx 内嵌图片、网络下载）。 */
+    suspend fun addEmojiFromBytes(
+        target: ActivePrompt,
+        category: String,
+        name: String,
+        bytes: ByteArray,
+        extension: String
+    ): Result<CustomEmoji> = withContext(Dispatchers.IO) {
+        try {
+            val ext = extension.lowercase().let { if (it == "jpeg") "jpg" else it }
+            if (ext !in SUPPORTED_EXTENSIONS) {
+                return@withContext Result.failure(
+                    IllegalArgumentException(context.getString(R.string.emoji_unsupported_image_format, extension))
+                )
+            }
+            val categoryDir = getCategoryDir(target, category)
+            if (!categoryDir.exists()) categoryDir.mkdirs()
+            val fileName = "${UUID.randomUUID()}.$ext"
+            File(categoryDir, fileName).writeBytes(bytes)
+            val emoji = CustomEmoji(
+                emotionCategory = category,
+                fileName = fileName,
+                isBuiltInCategory = category in CustomEmojiPreferences.BUILTIN_EMOTIONS,
+                name = name.trim()
+            )
+            preferences.addCategory(target, category)
+            preferences.addCustomEmoji(target, emoji)
+            Result.success(emoji)
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error adding emoji from bytes for target: $target", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * 从 .txt / .json / .docx 导入表情包。条目未指定分组时放进 [defaultCategory]。
+     * 链接条目逐个下载；docx 内嵌图片直接写入。
+     */
+    suspend fun importStickersFromUri(
+        target: ActivePrompt,
+        uri: Uri,
+        defaultCategory: String
+    ): StickerImportResult = withContext(Dispatchers.IO) {
+        initializeBuiltinEmojis(target)
+        val fileName = ImportFileReader.displayName(context, uri)
+        val kind = ImportFileReader.kindOf(fileName)
+        var success = 0
+        var fail = 0
+
+        val (urlEntries, images) = when (kind) {
+            ImportFileReader.FileKind.DOCX -> {
+                val docx = context.contentResolver.openInputStream(uri)?.use { input ->
+                    StickerImportParser.parseDocx(input, ImportFileReader.baseName(fileName))
+                } ?: throw IllegalStateException(context.getString(R.string.emoji_cannot_read_source))
+                Pair(docx.urlEntries, docx.images)
+            }
+            ImportFileReader.FileKind.JSON -> Pair(
+                StickerImportParser.parseJson(ImportFileReader.readText(context, uri, kind)),
+                emptyList<StickerImportParser.ImageEntry>()
+            )
+            ImportFileReader.FileKind.TEXT -> Pair(
+                StickerImportParser.parseText(ImportFileReader.readText(context, uri, kind)),
+                emptyList<StickerImportParser.ImageEntry>()
+            )
+        }
+
+        images.forEach { image ->
+            if (addEmojiFromBytes(target, defaultCategory, image.name, image.bytes, image.extension).isSuccess) {
+                success++
+            } else {
+                fail++
+            }
+        }
+
+        urlEntries.forEach { entry ->
+            val category = entry.group?.let { sanitizeCategoryName(it) }?.takeIf { isValidCategoryName(it) }
+                ?: defaultCategory
+            val downloaded = downloadImage(entry.url)
+            if (downloaded == null) {
+                fail++
+                return@forEach
+            }
+            if (addEmojiFromBytes(target, category, entry.name, downloaded.first, downloaded.second).isSuccess) {
+                success++
+            } else {
+                fail++
+            }
+        }
+
+        AppLogger.d(TAG, "Sticker import from $fileName: success=$success fail=$fail target=$target")
+        StickerImportResult(success, fail)
+    }
+
+    /** 下载图片，返回（字节, 扩展名）；扩展名取响应 Content-Type，其次取链接路径后缀。 */
+    private fun downloadImage(url: String): Pair<ByteArray, String>? {
+        return try {
+            val request = Request.Builder().url(url).get().build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    AppLogger.w(TAG, "Sticker download failed: HTTP ${response.code} $url")
+                    return null
+                }
+                val body = response.body ?: return null
+                val mime = body.contentType()?.let { "${it.type}/${it.subtype}" }?.lowercase()
+                val ext = MIME_EXTENSIONS[mime]
+                    ?: url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+                Pair(body.bytes(), ext)
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Sticker download error: $url", e)
+            null
+        }
     }
 
     private suspend fun copyBuiltinEmojisFromAssets(target: ActivePrompt) {
@@ -330,7 +551,8 @@ class CustomEmojiRepository private constructor(private val context: Context) {
                     val emoji = CustomEmoji(
                         emotionCategory = category,
                         fileName = targetFileName,
-                        isBuiltInCategory = true
+                        isBuiltInCategory = true,
+                        name = fileName.substringBeforeLast('.')
                     )
                     preferences.addCustomEmoji(target, emoji)
                 }

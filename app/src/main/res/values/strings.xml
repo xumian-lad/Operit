@@ -5341,7 +5341,7 @@
     <string name="create_category">新建类别</string>
     <string name="delete_category">删除类别</string>
     <string name="category_name">类别名称</string>
-    <string name="category_name_hint">只能包含小写字母、数字和下划线</string>
+    <string name="category_name_hint">可用中文、字母、数字、下划线和短横线，最多 32 个字符</string>
     <string name="select_category">选择类别</string>
     <string name="confirm_delete_category">确认删除类别"%1$s"及其所有表情吗？</string>
     <string name="confirm_delete_emoji">确认删除此表情吗？</string>
@@ -5355,7 +5355,7 @@
     <string name="category_deleted">类别已删除</string>
     <string name="category_delete_failed">删除失败，详情请看日志</string>
     <string name="category_already_exists">类别已存在</string>
-    <string name="invalid_category_name">类别名称只能包含小写字母、数字和下划线</string>
+    <string name="invalid_category_name">分组名称只能包含中文、字母、数字、下划线和短横线（最多 32 个字符）</string>
     <string name="emoji_reset_success">已重置为默认表情</string>
     <string name="emoji_reset_failed">重置失败: %1$s</string>
     <string name="reset_to_default_emoji">重置为默认表情</string>
@@ -8599,4 +8599,25 @@
     <string name="cross_window_memory_ai_label">助手</string>
     <string name="cross_window_memory_summary_label">摘要</string>
     <string name="cross_window_memory_prompt_intro">以下是你与用户在上一个对话窗口中的最近记录（已压缩，每条可能被截断）。把它当作你们之前的经历来延续，不要逐字复述，也不要说你看到了这份记录。</string>
+    <string name="sticker_library">表情包库</string>
+    <string name="sticker_library_desc">按角色管理表情包分组、导入表情包、选择 AI 可用的分组</string>
+    <string name="sticker_rename_group">重命名分组</string>
+    <string name="sticker_rename_confirm">确定</string>
+    <string name="sticker_group_renamed">分组已重命名</string>
+    <string name="sticker_group_rename_failed">分组重命名失败</string>
+    <string name="sticker_import">导入表情包</string>
+    <string name="sticker_import_result">导入完成：成功 %1$d 个，失败 %2$d 个</string>
+    <string name="sticker_import_nothing">文件里没有找到表情包（txt/json 需为「名称:链接」或 {name,url,group}，docx 可含图片）</string>
+    <string name="sticker_import_failed">导入失败：%1$s</string>
+    <string name="sticker_ai_allowed_title">允许 AI 使用「%1$s」分组</string>
+    <string name="sticker_ai_allowed_desc">开启后，该分组里有名称的表情包会列进当前角色的提示词，AI 可以发送</string>
+    <string name="sticker_edit_title">编辑表情包</string>
+    <string name="sticker_name_label">名称</string>
+    <string name="sticker_name_hint">AI 用这个名称发送表情包</string>
+    <string name="sticker_renamed">名称已更新</string>
+    <string name="sticker_picker_title">选择表情包</string>
+    <string name="sticker_picker_empty">这个分组还没有表情包，可在 设置 → 表情包库 中添加</string>
+    <string name="attachment_sticker">表情包</string>
+    <string name="sticker_unnamed_placeholder">[表情包]</string>
+    <string name="sticker_missing_placeholder">[表情包：%1$s]</string>
 </resources>

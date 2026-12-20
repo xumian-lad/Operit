@@ -55,7 +55,8 @@ fun SettingsScreen(
         navigateToTokenUsageStatistics: () -> Unit,
         navigateToPerformanceMonitor: () -> Unit,
         navigateToContextSummarySettings: () -> Unit,
-        navigateToLayoutAdjustmentSettings: () -> Unit
+        navigateToLayoutAdjustmentSettings: () -> Unit,
+        navigateToStickerLibrary: () -> Unit = {}
 ) {
         val context = LocalContext.current
         val githubAuth = remember { GitHubAuthPreferences.getInstance(context) }
@@ -228,6 +229,14 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.waifu_mode_settings_desc),
                                 icon = Icons.Default.EmojiEmotions,
                                 onClick = navigateToWaifuModeSettings
+                        )
+
+                        // 表情包库（分组、导入、AI 可用分组）
+                        CompactSettingsItem(
+                                title = stringResource(R.string.sticker_library),
+                                subtitle = stringResource(R.string.sticker_library_desc),
+                                icon = Icons.Default.EmojiEmotions,
+                                onClick = navigateToStickerLibrary
                         )
                 }
 
