@@ -621,6 +621,16 @@ class ConversationService(
                 val previousWindowHistoryText = buildPreviousWindowHistoryText(chatId)
                 // 表情包：列出当前角色允许 AI 使用的表情包名称
                 val stickerRulesText = buildStickerRulesText(useEnglish)
+                // 允许联网搜索：全局工具关闭时单独开放 visit_web（工具列表见 EnhancedAIService.getAvailableToolsForFunction）
+                val webSearchRulesText =
+                    if (!enableTools &&
+                        toolExposureMode != ToolExposureMode.CLI &&
+                        userPreferencesManager.allowWebSearch.first()
+                    ) {
+                        "\n\n" + FunctionalPrompts.webSearchOnlyRule(useToolCallApi, useEnglish)
+                    } else {
+                        ""
+                    }
                 // 他发语音：要求 AI 把要说出口的内容放进 <voice></voice>
                 val aiVoiceRulesText =
                     if (userPreferencesManager.aiVoiceReplyEnabled.first()) {
@@ -641,6 +651,7 @@ class ConversationService(
                     append(waifuRulesText)
                     append(stickerRulesText)
                     append(aiVoiceRulesText)
+                    append(webSearchRulesText)
                     append(previousWindowHistoryText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
                         append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")

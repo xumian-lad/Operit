@@ -324,6 +324,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
         // 「他发语音」：提示 AI 把要说出口的内容写进 <voice></voice>，界面渲染为可播放的语音气泡
         private val AI_VOICE_REPLY_ENABLED =
             booleanPreferencesKey("ai_voice_reply_enabled")
+        // 「允许联网搜索」：全局工具关闭时仍单独提供 visit_web 给 AI 联网搜索（陪伴/waifu 聊天用）
+        private val ALLOW_WEB_SEARCH =
+            booleanPreferencesKey("allow_web_search")
         // 跨窗口记忆：新对话读取同一角色上一个对话的最近 N 条消息，作为提示词中的历史摘要块
         private val CROSS_WINDOW_MEMORY_ENABLED =
             booleanPreferencesKey("cross_window_memory_enabled")
@@ -666,6 +669,11 @@ class UserPreferencesManager private constructor(private val context: Context) {
             preferences[AI_VOICE_REPLY_ENABLED] ?: false
         }
 
+    val allowWebSearch: Flow<Boolean> =
+        context.userPreferencesDataStore.data.map { preferences ->
+            preferences[ALLOW_WEB_SEARCH] ?: false
+        }
+
     val crossWindowMemoryEnabled: Flow<Boolean> =
         context.userPreferencesDataStore.data.map { preferences ->
             preferences[CROSS_WINDOW_MEMORY_ENABLED] ?: false
@@ -758,6 +766,12 @@ class UserPreferencesManager private constructor(private val context: Context) {
     suspend fun saveAiVoiceReplyEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[AI_VOICE_REPLY_ENABLED] = enabled
+        }
+    }
+
+    suspend fun saveAllowWebSearch(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[ALLOW_WEB_SEARCH] = enabled
         }
     }
 

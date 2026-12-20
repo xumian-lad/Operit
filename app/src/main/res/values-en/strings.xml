@@ -8657,4 +8657,6 @@
     <string name="theme_css_import_result">Imported %1$d settings, ignored %2$d unsupported rules. Press Save to apply</string>
     <string name="theme_css_import_nothing">No importable styles found (%1$d rules ignored)</string>
     <string name="theme_css_import_failed">Failed to import CSS theme: %1$s</string>
+    <string name="allow_web_search">Allow web search</string>
+    <string name="allow_web_search_desc">When global tools are off (for example in companion/waifu chats), still give the AI the visit_web tool so it can search via Bing/DuckDuckGo result pages. With global tools on, the AI already has visit_web and search packages such as Multi-Platform Search; this switch changes nothing then.</string>
 </resources>

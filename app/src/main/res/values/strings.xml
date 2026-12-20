@@ -8645,4 +8645,6 @@
     <string name="theme_css_import_result">已导入 %1$d 项，忽略 %2$d 条不支持的规则。点保存后生效</string>
     <string name="theme_css_import_nothing">没有找到可导入的样式（忽略 %1$d 条规则）</string>
     <string name="theme_css_import_failed">导入 CSS 主题失败：%1$s</string>
+    <string name="allow_web_search">允许联网搜索</string>
+    <string name="allow_web_search_desc">关闭全局工具时（如陪伴/waifu 聊天）也单独给 AI 开放 visit_web，用必应/DuckDuckGo 搜索结果页联网查资料。全局工具开启时 AI 本来就能用 visit_web 和「多平台搜索」等搜索包，此开关不影响。</string>
 </resources>

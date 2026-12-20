@@ -2997,7 +2997,10 @@ class EnhancedAIService private constructor(private val context: Context) {
                 globalToolVisibility = toolPromptVisibility
             )
 
-            if (!enableTools) {
+            // 「允许联网搜索」：全局工具关闭时只提供 visit_web（陪伴/waifu 聊天联网搜索用）
+            val webSearchOnly =
+                !enableTools && UserPreferencesManager.getInstance(context).allowWebSearch.first()
+            if (!enableTools && !webSearchOnly) {
                 AppLogger.d(TAG, "全局设置已禁用工具，本次调用不提供任何Tool Call工具")
                 return null
             }
@@ -3011,6 +3014,10 @@ class EnhancedAIService private constructor(private val context: Context) {
             }
 
             val toolExposureMode = ToolExposureMode.resolve(config.apiProviderType)
+            if (webSearchOnly && toolExposureMode == ToolExposureMode.CLI) {
+                AppLogger.d(TAG, "CLI 工具模式下不提供单独的联网搜索工具")
+                return null
+            }
 
             // 获取所有工具分类
             val isEnglish = !LocaleUtils.usesChineseContent(context)
@@ -3058,7 +3065,8 @@ class EnhancedAIService private constructor(private val context: Context) {
 
                 categories.flatMap { it.tools }.toMutableList().apply {
                     retainAll { tool ->
-                        roleCardToolAccess.isBuiltinToolAllowed(tool.name)
+                        roleCardToolAccess.isBuiltinToolAllowed(tool.name) &&
+                            (!webSearchOnly || tool.name == "visit_web")
                     }
                 }
             }
@@ -3068,7 +3076,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                     TAG,
                     "CLI Tool Mode已启用，提供 ${selectedTools.size} 个工具 (provider=${config.apiProviderType})"
                 )
-            } else if (config.enableToolCall) {
+            } else if (config.enableToolCall && !webSearchOnly) {
                 selectedTools.add(
                     ToolPrompt(
                         name = "package_proxy",

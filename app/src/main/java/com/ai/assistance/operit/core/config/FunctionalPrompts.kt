@@ -480,6 +480,32 @@ object FunctionalPrompts {
         }
     }
 
+    /**
+     * 「允许联网搜索」且全局工具关闭时追加：只开放 visit_web，用搜索引擎结果页做搜索。
+     * useToolCallApi=true 时工具已通过 API tools 字段提供，这里只说明用法；否则给出 XML 调用格式。
+     */
+    fun webSearchOnlyRule(useToolCallApi: Boolean, useEnglish: Boolean): String {
+        return if (useEnglish) {
+            buildString {
+                append("[Web search]\nYou may search the internet when the user asks about news, facts you are unsure of, or anything time-sensitive. ")
+                append("The only tool available is visit_web: to search, visit https://www.bing.com/search?q=URL-encoded+keywords (or https://html.duckduckgo.com/html/?q=...), then open a result with visit_key + link_number if needed. ")
+                append("Do not search for ordinary chit-chat. Answer in your normal voice and mention briefly where the information came from.")
+                if (!useToolCallApi) {
+                    append("\nCall it in this exact format, on its own line:\n<tool name=\"visit_web\">\n<param name=\"url\">https://www.bing.com/search?q=keywords</param>\n</tool>\nAfter calling, stop and wait for the result.")
+                }
+            }
+        } else {
+            buildString {
+                append("[联网搜索]\n当用户问到新闻、你不确定的事实或有时效性的内容时，你可以联网搜索。")
+                append("唯一可用的工具是 visit_web：搜索时访问 https://www.bing.com/search?q=URL编码后的关键词（或 https://html.duckduckgo.com/html/?q=...），需要时再用 visit_key + link_number 打开某条结果。")
+                append("普通闲聊不要搜索。用你平时的语气回答，并简单说明信息来源。")
+                if (!useToolCallApi) {
+                    append("\n调用格式（单独占行，起始标签位于行首）：\n<tool name=\"visit_web\">\n<param name=\"url\">https://www.bing.com/search?q=关键词</param>\n</tool>\n调用后停止输出，等待工具结果。")
+                }
+            }
+        }
+    }
+
     fun waifuNoCustomEmojiRule(): String {
         return "**当前没有可用的自定义表情，请不要使用<emotion>标签。**"
     }

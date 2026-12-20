@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Info
@@ -2509,6 +2510,11 @@ private fun AgentExtraSettingsPopup(
                                 context.getString(R.string.ai_voice_reply) to
                                     context.getString(R.string.ai_voice_reply_desc)
                         },
+                        onAllowWebSearchInfoClick = {
+                            infoPopupContent =
+                                context.getString(R.string.allow_web_search) to
+                                    context.getString(R.string.allow_web_search_desc)
+                        },
                     )
 
                     AgentPluginSettingsGroupItem(
@@ -2913,6 +2919,7 @@ private fun AgentBehaviorSettingsGroupItem(
     onAutoReadInfoClick: () -> Unit,
     onManualReplyInfoClick: () -> Unit,
     onAiVoiceReplyInfoClick: () -> Unit,
+    onAllowWebSearchInfoClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2921,6 +2928,8 @@ private fun AgentBehaviorSettingsGroupItem(
         userPreferencesManager.manualReplyModeEnabled.collectAsState(initial = false)
     val aiVoiceReplyEnabled by
         userPreferencesManager.aiVoiceReplyEnabled.collectAsState(initial = false)
+    val allowWebSearchEnabled by
+        userPreferencesManager.allowWebSearch.collectAsState(initial = false)
     val valueText =
         if (disableStreamOutput) {
             stringResource(R.string.agent_menu_behavior_non_streaming)
@@ -2985,6 +2994,17 @@ private fun AgentBehaviorSettingsGroupItem(
                     }
                 },
                 onInfoClick = onAiVoiceReplyInfoClick,
+            )
+            AgentSimpleToggleSettingItem(
+                title = stringResource(R.string.allow_web_search),
+                icon = Icons.Outlined.TravelExplore,
+                isChecked = allowWebSearchEnabled,
+                onToggle = {
+                    scope.launch {
+                        userPreferencesManager.saveAllowWebSearch(!allowWebSearchEnabled)
+                    }
+                },
+                onInfoClick = onAllowWebSearchInfoClick,
             )
         }
     }

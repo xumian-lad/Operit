@@ -21,6 +21,7 @@ import com.ai.assistance.operit.data.preferences.CharacterCardManager
 import com.ai.assistance.operit.data.preferences.CharacterGroupCardManager
 import com.ai.assistance.operit.data.preferences.ActivePromptManager
 import com.ai.assistance.operit.data.preferences.WaifuPreferences
+import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.data.model.ActivePrompt
 import kotlinx.coroutines.launch
 import com.ai.assistance.operit.ui.components.CustomScaffold
@@ -65,6 +66,9 @@ fun WaifuModeSettingsScreen(
     val enableEmoticons = waifuPreferences.waifuEnableEmoticonsFlow.collectAsState(initial = false).value
     val enableSelfie = waifuPreferences.waifuEnableSelfieFlow.collectAsState(initial = false).value
     val enableMergeSend = waifuPreferences.waifuEnableMergeSendFlow.collectAsState(initial = false).value
+    val userPreferencesManager = remember { UserPreferencesManager.getInstance(context) }
+    val allowWebSearch = userPreferencesManager.allowWebSearch.collectAsState(initial = false).value
+    val aiVoiceReply = userPreferencesManager.aiVoiceReplyEnabled.collectAsState(initial = false).value
     val showThinking =
         waifuPreferences.waifuShowThinkingFlow.collectAsState(
             initial = WaifuPreferences.DEFAULT_WAIFU_SHOW_THINKING
@@ -220,6 +224,80 @@ fun WaifuModeSettingsScreen(
                             }
                         )
                     }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.allow_web_search),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.allow_web_search_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                    }
+
+                    Switch(
+                        checked = allowWebSearch,
+                        onCheckedChange = { enabled ->
+                            saveSettings {
+                                userPreferencesManager.saveAllowWebSearch(enabled)
+                            }
+                        }
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ai_voice_reply),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.ai_voice_reply_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                    }
+
+                    Switch(
+                        checked = aiVoiceReply,
+                        onCheckedChange = { enabled ->
+                            saveSettings {
+                                userPreferencesManager.saveAiVoiceReplyEnabled(enabled)
+                            }
+                        }
+                    )
                 }
             }
 
