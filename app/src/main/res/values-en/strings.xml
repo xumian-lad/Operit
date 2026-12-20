@@ -8594,4 +8594,12 @@
     <string name="role_text_import_title">Chat with %1$s (imported)</string>
     <string name="role_text_import_title_plain">Imported text chat</string>
     <string name="chat_import_group_name">Imported chats</string>
+    <string name="worldbook_import_button">Import world book</string>
+    <string name="worldbook_import_success">Imported \"%1$s\" (%2$d entries) and attached it to this card; save to apply</string>
+    <string name="worldbook_import_failed">World book import failed: %1$s</string>
+    <string name="worldbook_import_empty">The file is empty</string>
+    <string name="worldbook_import_no_entries">No world book entries found</string>
+    <string name="worldbook_import_untitled_entry">Entry %1$d</string>
+    <string name="worldbook_import_default_name">Imported world book</string>
+    <string name="worldbook_import_tag_description">World book imported from %1$s, %2$d entries.</string>
 </resources>

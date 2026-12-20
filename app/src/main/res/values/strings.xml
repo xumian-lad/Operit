@@ -8582,4 +8582,12 @@
     <string name="role_text_import_title">与 %1$s 的对话（导入）</string>
     <string name="role_text_import_title_plain">导入的文本对话</string>
     <string name="chat_import_group_name">导入的聊天记录</string>
+    <string name="worldbook_import_button">导入世界书</string>
+    <string name="worldbook_import_success">已导入「%1$s」（%2$d 个条目），已勾选到本角色卡，保存后生效</string>
+    <string name="worldbook_import_failed">世界书导入失败：%1$s</string>
+    <string name="worldbook_import_empty">文件内容为空</string>
+    <string name="worldbook_import_no_entries">没有解析出任何世界书条目</string>
+    <string name="worldbook_import_untitled_entry">条目 %1$d</string>
+    <string name="worldbook_import_default_name">导入的世界书</string>
+    <string name="worldbook_import_tag_description">从文件 %1$s 导入的世界书，共 %2$d 个条目。</string>
 </resources>

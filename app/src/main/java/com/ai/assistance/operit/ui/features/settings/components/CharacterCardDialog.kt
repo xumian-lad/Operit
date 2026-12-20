@@ -2,6 +2,8 @@ package com.ai.assistance.operit.ui.features.settings.components
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -53,6 +55,7 @@ import com.ai.assistance.operit.data.preferences.ModelConfigManager
 import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.data.skill.SkillRepository
 import com.ai.assistance.operit.api.chat.EnhancedAIService
+import com.ai.assistance.operit.data.importer.WorldBookImportService
 import com.ai.assistance.operit.util.LocaleUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -126,6 +129,35 @@ fun CharacterCardDialog(
         !LocaleUtils.usesChineseContent(context)
     }
     val toolHandler = remember { AIToolHandler.getInstance(context) }
+    // 世界书导入：解析 txt/docx/json 生成功能标签，并直接勾选到本角色卡（保存后生效）
+    var isImportingWorldBook by remember { mutableStateOf(false) }
+    val worldBookImportService = remember { WorldBookImportService(context) }
+    val worldBookPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        isImportingWorldBook = true
+        scope.launch {
+            try {
+                val result = worldBookImportService.importFromUri(uri)
+                attachedTagIds = (attachedTagIds + result.tagId).distinct()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.worldbook_import_success, result.tagName, result.entryCount),
+                    Toast.LENGTH_LONG
+                ).show()
+            } catch (e: Exception) {
+                com.ai.assistance.operit.util.AppLogger.e("CharacterCardDialog", "世界书导入失败", e)
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.worldbook_import_failed, e.message ?: e.toString()),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                isImportingWorldBook = false
+            }
+        }
+    }
     val packageManager = remember { PackageManager.getInstance(context, toolHandler) }
     val skillRepository = remember { SkillRepository.getInstance(context) }
     val modelConfigManager = remember { ModelConfigManager(context) }
@@ -433,12 +465,46 @@ fun CharacterCardDialog(
                     )
 
                     // 标签选择
-                    Text(
-                        text = stringResource(R.string.character_card_tags),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.character_card_tags),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                worldBookPickerLauncher.launch(
+                                    arrayOf(
+                                        "application/json",
+                                        "text/plain",
+                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                        "application/octet-stream"
+                                    )
+                                )
+                            },
+                            enabled = !isImportingWorldBook,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            if (isImportingWorldBook) {
+                                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp)
+                                Spacer(modifier = Modifier.width(4.dp))
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.UploadFile,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
+                            Text(stringResource(R.string.worldbook_import_button), fontSize = 11.sp)
+                        }
+                    }
                     val availableTags = allTags
                     if (availableTags.isNotEmpty()) {
                         FlowRow(
