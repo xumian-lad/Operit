@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.ui.main.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,11 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -102,6 +107,65 @@ fun CompactNavigationDrawerItem(
                     color =
                             if (selected) appearance.selectedContentColor
                             else appearance.itemColor
+            )
+        }
+    }
+}
+
+/** 抽屉中可折叠「更多」分组的标题行，样式与 CompactNavigationDrawerItem 保持一致 */
+@Composable
+fun DrawerCollapsibleSectionHeader(
+        icon: ImageVector,
+        label: String,
+        expanded: Boolean,
+        highlighted: Boolean,
+        appearance: NavigationDrawerAppearance,
+        onClick: () -> Unit
+) {
+    val itemShape = MaterialTheme.shapes.small
+    val arrowRotation by
+            animateFloatAsState(
+                    targetValue = if (expanded) 180f else 0f,
+                    label = "drawerSectionArrowRotation"
+            )
+    val contentColor =
+            if (highlighted && !expanded) appearance.selectedContentColor else appearance.itemColor
+    Surface(
+            modifier =
+                    Modifier.fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .height(40.dp)
+                            .clip(itemShape),
+            onClick = onClick,
+            color = Color.Transparent,
+            shape = itemShape
+    ) {
+        Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(20.dp)
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = contentColor,
+                    modifier = Modifier.weight(1f)
+            )
+
+            Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = appearance.itemColor.copy(alpha = 0.7f),
+                    modifier = Modifier.size(20.dp).rotate(arrowRotation)
             )
         }
     }

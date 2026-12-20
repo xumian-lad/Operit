@@ -1,5 +1,10 @@
 package com.ai.assistance.operit.ui.main.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -22,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.DrawerValue
@@ -34,8 +39,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -156,11 +164,15 @@ fun DrawerContent(
         val resolvedTopContentPadding =
                 topContentPadding ?:
                 WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val fixedBottomItems = remember {
-                setOf(NavItem.Settings, NavItem.Help, NavItem.About)
+        // 顶层只保留最常用的入口，其余入口全部收进可折叠的「更多」分组，不删除任何功能
+        val topLevelItemOrder = remember {
+                listOf(NavItem.AiChat, NavItem.AssistantConfig, NavItem.MemoryBase, NavItem.Settings)
         }
         val quickActionItems = remember {
                 setOf(NavItem.Packages, NavItem.Workflow)
+        }
+        val trailingMoreItems = remember {
+                setOf(NavItem.Help, NavItem.About)
         }
         val packageManager = remember(context) {
                 PackageManager.getInstance(context, AIToolHandler.getInstance(context))
@@ -197,14 +209,19 @@ fun DrawerContent(
                                         )
                                 }
                 }
-        val primaryNavItems =
+        val topLevelNavItems =
+                remember(navItems) { topLevelItemOrder.filter { it in navItems } }
+        val moreNavItems =
                 remember(navItems) {
                         navItems.filterNot {
-                                it in fixedBottomItems ||
+                                it in topLevelItemOrder ||
                                         it in quickActionItems ||
+                                        it in trailingMoreItems ||
                                         it == NavItem.ShizukuCommands
                         }
                 }
+        val moreTrailingNavItems =
+                remember(navItems) { navItems.filter { it in trailingMoreItems } }
         val handleScreenSelection: (Screen) -> Unit = { screen ->
                 val shouldCloseBeforeNavigate =
                         drawerState.currentValue == DrawerValue.Open ||
@@ -259,7 +276,9 @@ fun DrawerContent(
                                 appearance = appearance,
                                 isDrawerVisible = isDrawerVisible,
                                 isDarkTheme = isDarkTheme,
-                                navItems = primaryNavItems,
+                                topLevelNavItems = topLevelNavItems,
+                                moreNavItems = moreNavItems,
+                                moreTrailingNavItems = moreTrailingNavItems,
                                 activePackageCount = activePackageCount,
                                 workflowCount = workflowCount,
                                 permissionStatus = permissionStatus,
@@ -268,19 +287,6 @@ fun DrawerContent(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                 }
-
-                HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        thickness = 0.5.dp,
-                        color = appearance.dividerColor.copy(alpha = 0.5f)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                DrawerBottomShortcutRow(
-                        selectedItem = selectedItem,
-                        appearance = appearance,
-                        onNavItemClick = handleNavItemClick
-                )
         }
 }
 
@@ -466,14 +472,22 @@ private fun NewSidebarTopContent(
         appearance: NavigationDrawerAppearance,
         isDrawerVisible: Boolean,
         isDarkTheme: Boolean,
-        navItems: List<NavItem>,
+        topLevelNavItems: List<NavItem>,
+        moreNavItems: List<NavItem>,
+        moreTrailingNavItems: List<NavItem>,
         activePackageCount: Int,
         workflowCount: Int,
         permissionStatus: SidebarPermissionStatus,
         onNavItemClick: (NavItem) -> Unit,
         onNavigationEntryClick: (NavigationEntrySpec) -> Unit
 ) {
-        Spacer(modifier = Modifier.height(24.dp))
+        // 当前页面位于「更多」分组内时默认展开，避免选中项被折叠隐藏
+        val isMoreSectionSelected =
+                (selectedItem != null && selectedItem !in topLevelNavItems) ||
+                        pluginEntries.any { it.routeId == selectedRouteId }
+        var moreExpanded by rememberSaveable { mutableStateOf(isMoreSectionSelected) }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         SidebarInfoCard(
                 brandName = brandName,
@@ -484,56 +498,9 @@ private fun NewSidebarTopContent(
                 isDarkTheme = isDarkTheme
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-                modifier =
-                        Modifier.fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-                SidebarQuickActionCard(
-                        modifier = Modifier.weight(1f),
-                        icon = NavItem.Packages.icon,
-                        label = stringResource(id = NavItem.Packages.titleResId),
-                        badgeText = activePackageCount.toString(),
-                        selected = selectedItem == NavItem.Packages,
-                        appearance = appearance,
-                        onClick = { onNavItemClick(NavItem.Packages) }
-                )
-                SidebarQuickActionCard(
-                        modifier = Modifier.weight(1f),
-                        icon = NavItem.ShizukuCommands.icon,
-                        label = stringResource(id = R.string.sidebar_permission_short),
-                        badgeText = stringResource(id = permissionStatus.badgeTextResId),
-                        selected = selectedItem == NavItem.ShizukuCommands,
-                        appearance = appearance,
-                        onClick = { onNavItemClick(NavItem.ShizukuCommands) }
-                )
-                SidebarQuickActionCard(
-                        modifier = Modifier.weight(1f),
-                        icon = NavItem.Workflow.icon,
-                        label = stringResource(id = NavItem.Workflow.titleResId),
-                        badgeText = workflowCount.toString(),
-                        selected = selectedItem == NavItem.Workflow,
-                        appearance = appearance,
-                        onClick = { onNavItemClick(NavItem.Workflow) }
-                )
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Text(
-                text = stringResource(id = R.string.nav_group_ai_features),
-                style = MaterialTheme.typography.titleSmall,
-                color = appearance.titleColor.copy(alpha = 0.82f),
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 28.dp, end = 20.dp, bottom = 2.dp)
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        navItems.forEach { item ->
+        topLevelNavItems.forEach { item ->
                 CompactNavigationDrawerItem(
                         icon = item.icon,
                         label = stringResource(id = item.titleResId),
@@ -542,24 +509,112 @@ private fun NewSidebarTopContent(
                         onClick = { onNavItemClick(item) }
                 )
         }
-        if (pluginEntries.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                        text = stringResource(id = R.string.nav_group_plugins),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = appearance.titleColor.copy(alpha = 0.82f),
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 28.dp, end = 20.dp, bottom = 2.dp)
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                pluginEntries.forEach { entry ->
-                        CompactNavigationDrawerItem(
-                                icon = entry.icon,
-                                label = entry.title,
-                                selected = selectedRouteId == entry.routeId,
-                                appearance = appearance,
-                                onClick = { onNavigationEntryClick(entry) }
-                        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+        HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                thickness = 0.5.dp,
+                color = appearance.dividerColor.copy(alpha = 0.5f)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        DrawerCollapsibleSectionHeader(
+                icon = Icons.Default.MoreHoriz,
+                label = stringResource(id = R.string.more),
+                expanded = moreExpanded,
+                highlighted = isMoreSectionSelected,
+                appearance = appearance,
+                onClick = { moreExpanded = !moreExpanded }
+        )
+
+        AnimatedVisibility(
+                visible = moreExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+        ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                                modifier =
+                                        Modifier.fillMaxWidth()
+                                                .padding(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                                SidebarQuickActionCard(
+                                        modifier = Modifier.weight(1f),
+                                        icon = NavItem.Packages.icon,
+                                        label = stringResource(id = NavItem.Packages.titleResId),
+                                        badgeText = activePackageCount.toString(),
+                                        selected = selectedItem == NavItem.Packages,
+                                        appearance = appearance,
+                                        onClick = { onNavItemClick(NavItem.Packages) }
+                                )
+                                SidebarQuickActionCard(
+                                        modifier = Modifier.weight(1f),
+                                        icon = NavItem.ShizukuCommands.icon,
+                                        label = stringResource(id = R.string.sidebar_permission_short),
+                                        badgeText = stringResource(id = permissionStatus.badgeTextResId),
+                                        selected = selectedItem == NavItem.ShizukuCommands,
+                                        appearance = appearance,
+                                        onClick = { onNavItemClick(NavItem.ShizukuCommands) }
+                                )
+                                SidebarQuickActionCard(
+                                        modifier = Modifier.weight(1f),
+                                        icon = NavItem.Workflow.icon,
+                                        label = stringResource(id = NavItem.Workflow.titleResId),
+                                        badgeText = workflowCount.toString(),
+                                        selected = selectedItem == NavItem.Workflow,
+                                        appearance = appearance,
+                                        onClick = { onNavItemClick(NavItem.Workflow) }
+                                )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        moreNavItems.forEach { item ->
+                                CompactNavigationDrawerItem(
+                                        icon = item.icon,
+                                        label = stringResource(id = item.titleResId),
+                                        selected = selectedItem == item,
+                                        appearance = appearance,
+                                        onClick = { onNavItemClick(item) }
+                                )
+                        }
+
+                        if (pluginEntries.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                        text = stringResource(id = R.string.nav_group_plugins),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = appearance.titleColor.copy(alpha = 0.7f),
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(start = 28.dp, end = 20.dp, bottom = 2.dp)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                pluginEntries.forEach { entry ->
+                                        CompactNavigationDrawerItem(
+                                                icon = entry.icon,
+                                                label = entry.title,
+                                                selected = selectedRouteId == entry.routeId,
+                                                appearance = appearance,
+                                                onClick = { onNavigationEntryClick(entry) }
+                                        )
+                                }
+                        }
+
+                        if (moreTrailingNavItems.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                moreTrailingNavItems.forEach { item ->
+                                        CompactNavigationDrawerItem(
+                                                icon = item.icon,
+                                                label = stringResource(id = item.titleResId),
+                                                selected = selectedItem == item,
+                                                appearance = appearance,
+                                                onClick = { onNavItemClick(item) }
+                                        )
+                                }
+                        }
                 }
         }
 }
@@ -766,129 +821,5 @@ private fun SidebarQuickActionBadge(
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                 )
-        }
-}
-
-@Composable
-private fun DrawerBottomShortcutRow(
-        selectedItem: NavItem?,
-        appearance: NavigationDrawerAppearance,
-        onNavItemClick: (NavItem) -> Unit
-) {
-        Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-        ) {
-                BottomShortcutDrawerItem(
-                        modifier = Modifier.weight(1f),
-                        item = NavItem.About,
-                        selected = selectedItem == NavItem.About,
-                        appearance = appearance,
-                        onClick = { onNavItemClick(NavItem.About) }
-                )
-                BottomShortcutDrawerItem(
-                        modifier = Modifier.weight(1f),
-                        item = NavItem.Help,
-                        selected = selectedItem == NavItem.Help,
-                        appearance = appearance,
-                        onClick = { onNavItemClick(NavItem.Help) }
-                )
-                BottomShortcutDrawerItem(
-                        modifier = Modifier.weight(1f),
-                        item = NavItem.Settings,
-                        selected = selectedItem == NavItem.Settings,
-                        appearance = appearance,
-                        onClick = { onNavItemClick(NavItem.Settings) }
-                )
-        }
-}
-
-@Composable
-private fun BottomShortcutDrawerItem(
-        modifier: Modifier = Modifier,
-        item: NavItem,
-        selected: Boolean,
-        appearance: NavigationDrawerAppearance,
-        onClick: () -> Unit
-) {
-        val itemShape = RoundedCornerShape(14.dp)
-        val selectedGlassOverlayColor =
-                if (selected) {
-                        appearance.selectedContainerColor.copy(alpha = 0.18f)
-                } else {
-                        Color.Transparent
-                }
-        val accentColor = appearance.selectedContentColor
-
-        Surface(
-                modifier =
-                        modifier
-                                .height(68.dp)
-                                .liquidGlass(
-                                        enabled = appearance.buttonLiquidGlassEnabled,
-                                        shape = itemShape,
-                                        containerColor = appearance.buttonContainerColor,
-                                        shadowElevation = if (selected) 6.dp else 4.dp,
-                                        borderWidth = 0.5.dp,
-                                        blurRadius = 12.dp,
-                                        overlayAlphaBoost = 0.04f,
-                                        enableLens = false
-                                )
-                                .clip(itemShape)
-                                .background(selectedGlassOverlayColor),
-                onClick = onClick,
-                color =
-                        if (appearance.buttonLiquidGlassEnabled) {
-                                Color.Transparent
-                        } else if (selected) {
-                                appearance.selectedContainerColor
-                        } else {
-                                Color.Transparent
-                        },
-                shape = itemShape
-        ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                        if (selected) {
-                                Box(
-                                        modifier = Modifier
-                                                .align(Alignment.TopCenter)
-                                                .fillMaxWidth(0.4f)
-                                                .height(2.5.dp)
-                                                .padding(top = 4.dp)
-                                                .clip(RoundedCornerShape(2.dp))
-                                                .background(accentColor.copy(alpha = 0.7f))
-                                )
-                        }
-                        Column(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                        ) {
-                                Icon(
-                                        imageVector = item.icon,
-                                        contentDescription = null,
-                                        tint =
-                                                if (selected) appearance.selectedContentColor
-                                                else appearance.itemColor,
-                                        modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.height(5.dp))
-                                Text(
-                                        text = stringResource(id = item.titleResId),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                                letterSpacing = 0.1.sp
-                                        ),
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                        textAlign = TextAlign.Center,
-                                        color =
-                                                if (selected) appearance.selectedContentColor
-                                                else appearance.itemColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.fillMaxWidth()
-                                )
-                        }
-                }
         }
 }
