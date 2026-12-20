@@ -3,6 +3,7 @@ package com.ai.assistance.operit.plugins
 import com.ai.assistance.operit.plugins.sticker.StickerPlugin
 import com.ai.assistance.operit.plugins.toolbox.ToolboxPlugin
 import com.ai.assistance.operit.plugins.toolpkg.ToolPkgCommonBridgePlugin
+import com.ai.assistance.operit.plugins.voice.VoiceMessagePlugin
 import com.ai.assistance.operit.plugins.workflow.WorkflowLifecyclePlugin
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ConcurrentHashMap
@@ -35,6 +36,7 @@ object PluginRegistry {
         register(ToolPkgCommonBridgePlugin)
         register(WorkflowLifecyclePlugin)
         register(StickerPlugin)
+        register(VoiceMessagePlugin)
         installAll()
     }
 

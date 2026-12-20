@@ -67,6 +67,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.r
 import com.ai.assistance.operit.ui.features.chat.components.SimpleLinearProgressIndicator
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ManualReplyTriggerButton
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.VoiceMessageRecordButton
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
 import com.ai.assistance.operit.ui.floating.FloatingMode
@@ -120,7 +121,8 @@ fun ClassicChatInputSection(
     onEditPendingQueueMessage: (Long) -> Unit = {},
     onSendPendingQueueMessage: (Long) -> Unit = {},
     isManualReplyMode: Boolean = false,
-    onTriggerManualReply: () -> Unit = {}
+    onTriggerManualReply: () -> Unit = {},
+    onRecordVoiceMessage: (() -> Unit)? = null
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
@@ -634,6 +636,17 @@ fun ClassicChatInputSection(
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
+
+                // 语音消息：草稿为空且 AI 未在处理时显示录音按钮
+                if (onRecordVoiceMessage != null && !isProcessing && !canSendMessage) {
+                    VoiceMessageRecordButton(
+                        onClick = {
+                            setShowAttachmentPanel(false)
+                            onRecordVoiceMessage()
+                        }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
 
                 // 手动回复模式：发送按钮旁的「让他回复」按钮
                 if (isManualReplyMode && !isProcessing) {

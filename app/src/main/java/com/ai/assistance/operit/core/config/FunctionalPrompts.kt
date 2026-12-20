@@ -472,6 +472,14 @@ object FunctionalPrompts {
         }
     }
 
+    fun aiVoiceReplyRule(useEnglish: Boolean): String {
+        return if (useEnglish) {
+            "[Voice messages]\nYou are chatting by voice messages. Put what you say out loud inside a paired tag <voice>...</voice> (plain spoken text only, no Markdown, no other tags inside). Usually wrap your whole reply in one <voice></voice>; you may keep a short non-spoken part (such as actions or a sticker) outside the tag. Messages from the user may be transcripts of their voice messages."
+        } else {
+            "[语音消息]\n你们在用语音消息聊天。把你要说出口的话写进成对标签 <voice>……</voice>（里面只放口语文字，不要 Markdown，也不要嵌套其它标签）。通常把整条回复放进一个 <voice></voice>；动作描写、表情包等不需要念出来的内容可以放在标签外。用户发来的消息可能是语音转写的文字。"
+        }
+    }
+
     fun waifuNoCustomEmojiRule(): String {
         return "**当前没有可用的自定义表情，请不要使用<emotion>标签。**"
     }

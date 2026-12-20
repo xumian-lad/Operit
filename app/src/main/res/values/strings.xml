@@ -8620,4 +8620,17 @@
     <string name="attachment_sticker">表情包</string>
     <string name="sticker_unnamed_placeholder">[表情包]</string>
     <string name="sticker_missing_placeholder">[表情包：%1$s]</string>
+    <string name="voice_message_record">语音消息</string>
+    <string name="voice_message_recording_title">正在录音</string>
+    <string name="voice_message_listening">请说话…</string>
+    <string name="voice_message_recognizing">正在识别…</string>
+    <string name="voice_message_start_failed">无法开始录音，请检查语音识别设置</string>
+    <string name="voice_message_empty">没有识别到内容</string>
+    <string name="voice_message_duration">%1$d″</string>
+    <string name="voice_message_show_text">转文字</string>
+    <string name="voice_message_hide_text">收起文字</string>
+    <string name="voice_message_play">播放语音</string>
+    <string name="voice_message_stop">停止播放</string>
+    <string name="ai_voice_reply">他发语音</string>
+    <string name="ai_voice_reply_desc">开启后提示 AI 把要说出口的话放进 &lt;voice&gt;&lt;/voice&gt;，聊天里显示为语音气泡，点击用当前 TTS 播放，文字可展开查看。</string>
 </resources>

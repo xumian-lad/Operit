@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
 import com.ai.assistance.operit.R
+import com.ai.assistance.operit.util.VoiceMessageTags
 import com.ai.assistance.operit.util.AppLogger
 import com.ai.assistance.operit.api.chat.EnhancedAIService
 import com.ai.assistance.operit.api.chat.enhance.InputProcessor
@@ -377,6 +378,8 @@ object AIMessageManager {
         disableWarning: Boolean = false
     ): SharedStream<String> {
         val totalStartTime = messageTimingNow()
+        // 用户语音消息落库为 <voice_message> 标签（界面画语音气泡），模型只接收其中的转写文本
+        val modelMessageContent = VoiceMessageTags.toModelText(messageContent)
         val chatKey = chatId ?: DEFAULT_CHAT_KEY
         lastActiveChatKey = chatKey
         activeEnhancedAiServiceByChatId[chatKey] = enhancedAiService
@@ -438,7 +441,7 @@ object AIMessageManager {
                     context = context,
                     enhancedAIService = enhancedAiService,
                     chatId = chatId,
-                    messageContent = messageContent,
+                    messageContent = modelMessageContent,
                     chatHistory = memoryForRequest,
                     workspacePath = workspacePath,
                     maxTokens = maxTokens,
@@ -488,7 +491,7 @@ object AIMessageManager {
             val prepareRequestStartTime = messageTimingNow()
             val responseStream = enhancedAiService.sendMessage(
                 EnhancedAIService.SendMessageOptions(
-                    message = messageContent,
+                    message = modelMessageContent,
                     chatId = chatId,
                     chatHistory = memoryForRequest,
                     workspacePath = workspacePath,
@@ -1443,7 +1446,7 @@ object AIMessageManager {
         isRoleScopedMode: Boolean,
         groupOrchestrationMode: Boolean
     ): PromptTurn {
-        val baseContent = message.content
+        val baseContent = VoiceMessageTags.toModelText(message.content)
 
         // 群组编排模式 + 角色隔离模式：给用户消息添加 [From user] 前缀
         if (groupOrchestrationMode && isRoleScopedMode) {

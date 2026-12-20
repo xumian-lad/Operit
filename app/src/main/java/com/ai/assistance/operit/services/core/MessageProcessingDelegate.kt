@@ -1,6 +1,7 @@
 package com.ai.assistance.operit.services.core
 
 import android.content.Context
+import com.ai.assistance.operit.util.VoiceMessageTags
 import com.ai.assistance.operit.util.AppLogger
 import com.ai.assistance.operit.util.ChatUtils
 import androidx.compose.ui.text.TextRange
@@ -814,7 +815,7 @@ class MessageProcessingDelegate(
             // 检查这是否是聊天中的第一条用户消息（忽略AI的开场白）
             val isFirstMessage = !hasUserMessage(chatId)
             val titleFallback = if (effectivePersistTurn && isFirstMessage && chatId != null) {
-                fallbackConversationTitle(originalMessageText, attachments).also { fallbackTitle ->
+                fallbackConversationTitle(VoiceMessageTags.toModelText(originalMessageText), attachments).also { fallbackTitle ->
                     updateChatTitle(chatId, fallbackTitle)
                 }
             } else {

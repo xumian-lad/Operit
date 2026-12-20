@@ -621,6 +621,13 @@ class ConversationService(
                 val previousWindowHistoryText = buildPreviousWindowHistoryText(chatId)
                 // 表情包：列出当前角色允许 AI 使用的表情包名称
                 val stickerRulesText = buildStickerRulesText(useEnglish)
+                // 他发语音：要求 AI 把要说出口的内容放进 <voice></voice>
+                val aiVoiceRulesText =
+                    if (userPreferencesManager.aiVoiceReplyEnabled.first()) {
+                        "\n\n" + FunctionalPrompts.aiVoiceReplyRule(useEnglish)
+                    } else {
+                        ""
+                    }
 
                 // 构建最终的系统提示词
                 val finalSystemPrompt = buildString {
@@ -633,6 +640,7 @@ class ConversationService(
                     }
                     append(waifuRulesText)
                     append(stickerRulesText)
+                    append(aiVoiceRulesText)
                     append(previousWindowHistoryText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
                         append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")

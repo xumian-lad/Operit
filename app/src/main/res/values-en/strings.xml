@@ -8632,4 +8632,17 @@
     <string name="attachment_sticker">Sticker</string>
     <string name="sticker_unnamed_placeholder">[Sticker]</string>
     <string name="sticker_missing_placeholder">[Sticker: %1$s]</string>
+    <string name="voice_message_record">Voice message</string>
+    <string name="voice_message_recording_title">Recording</string>
+    <string name="voice_message_listening">Speak now…</string>
+    <string name="voice_message_recognizing">Recognizing…</string>
+    <string name="voice_message_start_failed">Could not start recording. Check your speech recognition settings</string>
+    <string name="voice_message_empty">Nothing was recognized</string>
+    <string name="voice_message_duration">%1$d″</string>
+    <string name="voice_message_show_text">Show text</string>
+    <string name="voice_message_hide_text">Hide text</string>
+    <string name="voice_message_play">Play voice</string>
+    <string name="voice_message_stop">Stop</string>
+    <string name="ai_voice_reply">AI sends voice</string>
+    <string name="ai_voice_reply_desc">When on, the AI is asked to put what it says inside &lt;voice&gt;&lt;/voice&gt;. Those parts show as voice bubbles you can tap to play with the current TTS, with the text foldable.</string>
 </resources>

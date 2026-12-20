@@ -5,6 +5,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
 import com.ai.assistance.operit.util.AppLogger
+import com.ai.assistance.operit.util.VoiceMessageTags
+import com.ai.assistance.operit.ui.features.chat.components.voice.VoiceMessageRecorderDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1937,6 +1939,41 @@ private fun ChatInputBottomBar(
         }
     }
 
+    // 语音消息：录音转写后以 <voice_message> 发送，界面显示语音气泡，模型只收到转写文本
+    var showVoiceMessageRecorder by remember { mutableStateOf(false) }
+    fun sendVoiceMessage(transcript: String, durationSeconds: Int) {
+        coroutineScope.launch {
+            if (currentChatId.isNullOrBlank()) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.chat_please_create_new_chat),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                return@launch
+            }
+            val voiceText = VoiceMessageTags.buildUserVoice(transcript, durationSeconds)
+            // 手动回复模式：同文字消息一样只追加，等「让他回复」
+            if (isManualReplyModeEnabled) {
+                actualViewModel.addVisibleUserMessageToCurrentChat(voiceText)
+                onRequestAutoScrollToBottom()
+                return@launch
+            }
+            focusManager.clearFocus()
+            actualViewModel.sendTextMessage(voiceText)
+            onRequestAutoScrollToBottom()
+        }
+    }
+    if (showVoiceMessageRecorder) {
+        VoiceMessageRecorderDialog(
+            onDismiss = { showVoiceMessageRecorder = false },
+            onSend = { transcript, durationSeconds ->
+                showVoiceMessageRecorder = false
+                sendVoiceMessage(transcript, durationSeconds)
+            },
+        )
+    }
+    val openVoiceMessageRecorder: () -> Unit = { showVoiceMessageRecorder = true }
+
     if (inputStyle == UserPreferencesManager.INPUT_STYLE_AGENT) {
         AgentChatInputSection(
                 actualViewModel = actualViewModel,
@@ -2034,6 +2071,7 @@ private fun ChatInputBottomBar(
                 },
                 isManualReplyMode = isManualReplyModeEnabled,
                 onTriggerManualReply = triggerManualReply,
+                onRecordVoiceMessage = openVoiceMessageRecorder,
         )
     } else {
         ClassicChatInputSection(
@@ -2099,6 +2137,7 @@ private fun ChatInputBottomBar(
                 },
                 isManualReplyMode = isManualReplyModeEnabled,
                 onTriggerManualReply = triggerManualReply,
+                onRecordVoiceMessage = openVoiceMessageRecorder,
         )
     }
 }

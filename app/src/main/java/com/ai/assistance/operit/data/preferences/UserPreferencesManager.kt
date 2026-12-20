@@ -318,6 +318,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
         // 手动回复模式：发送只追加用户消息，不触发 AI，需手动点击「让他回复」
         private val MANUAL_REPLY_MODE_ENABLED =
             booleanPreferencesKey("manual_reply_mode_enabled")
+        // 「他发语音」：提示 AI 把要说出口的内容写进 <voice></voice>，界面渲染为可播放的语音气泡
+        private val AI_VOICE_REPLY_ENABLED =
+            booleanPreferencesKey("ai_voice_reply_enabled")
         // 跨窗口记忆：新对话读取同一角色上一个对话的最近 N 条消息，作为提示词中的历史摘要块
         private val CROSS_WINDOW_MEMORY_ENABLED =
             booleanPreferencesKey("cross_window_memory_enabled")
@@ -655,6 +658,11 @@ class UserPreferencesManager private constructor(private val context: Context) {
             preferences[MANUAL_REPLY_MODE_ENABLED] ?: false
         }
 
+    val aiVoiceReplyEnabled: Flow<Boolean> =
+        context.userPreferencesDataStore.data.map { preferences ->
+            preferences[AI_VOICE_REPLY_ENABLED] ?: false
+        }
+
     val crossWindowMemoryEnabled: Flow<Boolean> =
         context.userPreferencesDataStore.data.map { preferences ->
             preferences[CROSS_WINDOW_MEMORY_ENABLED] ?: false
@@ -741,6 +749,12 @@ class UserPreferencesManager private constructor(private val context: Context) {
     suspend fun saveManualReplyModeEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[MANUAL_REPLY_MODE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun saveAiVoiceReplyEnabled(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[AI_VOICE_REPLY_ENABLED] = enabled
         }
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Portrait
 import androidx.compose.material.icons.outlined.Speed
@@ -200,6 +201,8 @@ fun ClassicChatSettingsBar(
             userPreferencesManager.chatSettingsButtonEndPadding.collectAsState(initial = 2f)
     val manualReplyModeEnabled by
             userPreferencesManager.manualReplyModeEnabled.collectAsState(initial = false)
+    val aiVoiceReplyEnabled by
+            userPreferencesManager.aiVoiceReplyEnabled.collectAsState(initial = false)
     val inputMenuToggles = InputMenuTogglePluginRegistry.changeVersion.collectAsState().value.let {
         InputMenuTogglePluginRegistry.createToggles(
             params = InputMenuToggleHookParams(
@@ -734,6 +737,27 @@ fun ClassicChatSettingsBar(
                                     infoPopupContent =
                                         context.getString(R.string.manual_reply_mode) to
                                             context.getString(R.string.manual_reply_mode_desc)
+                                    showMenu = false
+                                }
+                            )
+                            SettingItem(
+                                title = stringResource(R.string.ai_voice_reply),
+                                icon = Icons.Outlined.RecordVoiceOver,
+                                iconTint =
+                                        if (aiVoiceReplyEnabled)
+                                                MaterialTheme.colorScheme.primary
+                                        else
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                isChecked = aiVoiceReplyEnabled,
+                                onToggle = {
+                                    scope.launch {
+                                        userPreferencesManager.saveAiVoiceReplyEnabled(!aiVoiceReplyEnabled)
+                                    }
+                                },
+                                onInfoClick = {
+                                    infoPopupContent =
+                                        context.getString(R.string.ai_voice_reply) to
+                                            context.getString(R.string.ai_voice_reply_desc)
                                     showMenu = false
                                 }
                             )

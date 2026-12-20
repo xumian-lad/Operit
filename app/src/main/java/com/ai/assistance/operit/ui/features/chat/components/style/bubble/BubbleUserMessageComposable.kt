@@ -54,6 +54,7 @@ import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.ui.features.chat.components.attachments.AttachmentViewerDialog
 import com.ai.assistance.operit.ui.features.chat.components.attachments.ChatAttachment
 import com.ai.assistance.operit.ui.features.chat.components.style.common.HiddenUserMessagePlaceholderContent
+import com.ai.assistance.operit.ui.features.chat.components.voice.UserMessageBodyText
 import com.ai.assistance.operit.api.chat.llmprovider.MediaLinkParser
 import com.ai.assistance.operit.util.ImageBitmapLimiter
 import com.ai.assistance.operit.util.ImagePoolManager
@@ -431,7 +432,7 @@ fun BubbleUserMessageComposable(
                                     subtitleColor = effectiveTextColor.copy(alpha = 0.72f),
                                 )
                             } else {
-                                Text(
+                                UserMessageBodyText(
                                     text = textContent,
                                     color = effectiveTextColor,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -490,7 +491,7 @@ fun BubbleUserMessageComposable(
                                     )
                                 }
                             } else {
-                                Text(
+                                UserMessageBodyText(
                                     text = textContent,
                                     modifier =
                                         Modifier.padding(
@@ -572,7 +573,7 @@ fun BubbleUserMessageComposable(
                                     subtitleColor = effectiveTextColor.copy(alpha = 0.72f),
                                 )
                             } else {
-                                Text(
+                                UserMessageBodyText(
                                     text = textContent,
                                     color = effectiveTextColor,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -631,7 +632,7 @@ fun BubbleUserMessageComposable(
                                     )
                                 }
                             } else {
-                                Text(
+                                UserMessageBodyText(
                                     text = textContent,
                                     modifier =
                                         Modifier.padding(

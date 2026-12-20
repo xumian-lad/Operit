@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Info
@@ -145,6 +146,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.I
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleSlots
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ManualReplyTriggerButton
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.VoiceMessageRecordButton
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ThinkingQualitySlider
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ToolPromptManagerDialog
@@ -235,6 +237,7 @@ fun AgentChatInputSection(
     onSendPendingQueueMessage: (Long) -> Unit = {},
     isManualReplyMode: Boolean = false,
     onTriggerManualReply: () -> Unit = {},
+    onRecordVoiceMessage: (() -> Unit)? = null,
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
@@ -990,6 +993,19 @@ fun AgentChatInputSection(
 
                         Spacer(modifier = Modifier.width(6.dp))
 
+                        // 语音消息：草稿为空且 AI 未在处理时显示录音按钮
+                        if (onRecordVoiceMessage != null && !isProcessing && !canSendMessage) {
+                            VoiceMessageRecordButton(
+                                onClick = {
+                                    showModelSelectorPopup.value = false
+                                    showExtraSettingsPopup.value = false
+                                    setShowAttachmentPanel(false)
+                                    onRecordVoiceMessage()
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+
                         // 手动回复模式：发送按钮旁的「让他回复」按钮
                         if (isManualReplyMode && !isProcessing) {
                             ManualReplyTriggerButton(
@@ -1302,6 +1318,19 @@ fun AgentChatInputSection(
                             }
 
                             Spacer(modifier = Modifier.width(6.dp))
+
+                            // 语音消息：草稿为空且 AI 未在处理时显示录音按钮
+                            if (onRecordVoiceMessage != null && !isProcessing && !canSendMessage) {
+                                VoiceMessageRecordButton(
+                                    onClick = {
+                                        showModelSelectorPopup.value = false
+                                        showExtraSettingsPopup.value = false
+                                        setShowAttachmentPanel(false)
+                                        onRecordVoiceMessage()
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
 
                             // 手动回复模式：发送按钮旁的「让他回复」按钮
                             if (isManualReplyMode && !isProcessing) {
@@ -2460,6 +2489,11 @@ private fun AgentExtraSettingsPopup(
                                 context.getString(R.string.manual_reply_mode) to
                                     context.getString(R.string.manual_reply_mode_desc)
                         },
+                        onAiVoiceReplyInfoClick = {
+                            infoPopupContent =
+                                context.getString(R.string.ai_voice_reply) to
+                                    context.getString(R.string.ai_voice_reply_desc)
+                        },
                     )
 
                     AgentPluginSettingsGroupItem(
@@ -2863,12 +2897,15 @@ private fun AgentBehaviorSettingsGroupItem(
     onDisableStreamOutputInfoClick: () -> Unit,
     onAutoReadInfoClick: () -> Unit,
     onManualReplyInfoClick: () -> Unit,
+    onAiVoiceReplyInfoClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val userPreferencesManager = remember(context) { UserPreferencesManager.getInstance(context) }
     val manualReplyModeEnabled by
         userPreferencesManager.manualReplyModeEnabled.collectAsState(initial = false)
+    val aiVoiceReplyEnabled by
+        userPreferencesManager.aiVoiceReplyEnabled.collectAsState(initial = false)
     val valueText =
         if (disableStreamOutput) {
             stringResource(R.string.agent_menu_behavior_non_streaming)
@@ -2922,6 +2959,17 @@ private fun AgentBehaviorSettingsGroupItem(
                     }
                 },
                 onInfoClick = onManualReplyInfoClick,
+            )
+            AgentSimpleToggleSettingItem(
+                title = stringResource(R.string.ai_voice_reply),
+                icon = Icons.Outlined.RecordVoiceOver,
+                isChecked = aiVoiceReplyEnabled,
+                onToggle = {
+                    scope.launch {
+                        userPreferencesManager.saveAiVoiceReplyEnabled(!aiVoiceReplyEnabled)
+                    }
+                },
+                onInfoClick = onAiVoiceReplyInfoClick,
             )
         }
     }
