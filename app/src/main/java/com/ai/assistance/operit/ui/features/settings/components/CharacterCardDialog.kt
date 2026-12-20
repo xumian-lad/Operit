@@ -478,14 +478,7 @@ fun CharacterCardDialog(
                         )
                         TextButton(
                             onClick = {
-                                worldBookPickerLauncher.launch(
-                                    arrayOf(
-                                        "application/json",
-                                        "text/plain",
-                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                        "application/octet-stream"
-                                    )
-                                )
+                                worldBookPickerLauncher.launch(arrayOf("*/*"))
                             },
                             enabled = !isImportingWorldBook,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
