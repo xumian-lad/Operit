@@ -8571,4 +8571,15 @@
     <string name="manual_reply_attachment_hint">手动回复模式下，带附件或引用的消息请点击「让他回复」发送</string>
     <string name="waifu_show_thinking">waifu 模式显示思考链</string>
     <string name="waifu_show_thinking_desc">开启后，Waifu 模式回复完成时会把思考过程附在第一条消息上，以可折叠的「思考过程」块显示（仍受「显示思考过程」总开关控制）。</string>
+    <string name="backup_format_sillytavern">SillyTavern (.jsonl)</string>
+    <string name="backup_format_sillytavern_desc">SillyTavern 导出的聊天记录，每行一条 JSON（name / is_user / mes）</string>
+    <string name="backup_format_role_text">纯文本（角色名：内容）</string>
+    <string name="backup_format_role_text_desc">每行「角色名：内容」；角色名为 用户/我/user/主人 或你设置的用户名时记为你的消息，其余为 AI 消息；无冒号的行并入上一条</string>
+    <string name="sillytavern_parse_line_failed">SillyTavern 文件第 %1$d 行不是有效的 JSON</string>
+    <string name="sillytavern_import_title">SillyTavern - %1$s</string>
+    <string name="sillytavern_import_title_plain">SillyTavern 导入的对话</string>
+    <string name="role_text_no_messages">没有找到「角色名：内容」格式的行</string>
+    <string name="role_text_import_title">与 %1$s 的对话（导入）</string>
+    <string name="role_text_import_title_plain">导入的文本对话</string>
+    <string name="chat_import_group_name">导入的聊天记录</string>
 </resources>

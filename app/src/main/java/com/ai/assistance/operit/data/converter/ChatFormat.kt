@@ -25,8 +25,11 @@ enum class ChatFormat {
     /** CSV 格式 */
     CSV,
     
-    /** 纯文本格式 */
+    /** 纯文本格式：每行 `角色名：内容` */
     PLAIN_TEXT,
+
+    /** SillyTavern 聊天记录（.jsonl，每行一个 JSON） */
+    SILLYTAVERN,
     
     /** 未知格式 */
     UNKNOWN

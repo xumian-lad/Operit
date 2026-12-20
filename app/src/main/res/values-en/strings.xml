@@ -8583,4 +8583,15 @@
     <string name="manual_reply_attachment_hint">In Manual Reply mode, send messages with attachments or quotes using \"Let It Reply\"</string>
     <string name="waifu_show_thinking">Show Thinking in Waifu Mode</string>
     <string name="waifu_show_thinking_desc">When on, the reasoning is attached to the first message once a Waifu-mode reply finishes, shown as a collapsible \"Thinking Process\" block (still controlled by the global Show Thinking setting).</string>
+    <string name="backup_format_sillytavern">SillyTavern (.jsonl)</string>
+    <string name="backup_format_sillytavern_desc">SillyTavern chat export, one JSON per line (name / is_user / mes)</string>
+    <string name="backup_format_role_text">Plain text (Name: content)</string>
+    <string name="backup_format_role_text_desc">One \"Name: content\" per line; lines from 用户/我/user/主人 or your user name become your messages, others become AI messages; lines without a colon continue the previous message</string>
+    <string name="sillytavern_parse_line_failed">Line %1$d of the SillyTavern file is not valid JSON</string>
+    <string name="sillytavern_import_title">SillyTavern - %1$s</string>
+    <string name="sillytavern_import_title_plain">Imported SillyTavern chat</string>
+    <string name="role_text_no_messages">No \"Name: content\" lines found</string>
+    <string name="role_text_import_title">Chat with %1$s (imported)</string>
+    <string name="role_text_import_title_plain">Imported text chat</string>
+    <string name="chat_import_group_name">Imported chats</string>
 </resources>

@@ -574,7 +574,11 @@ fun ChatBackupSettingsScreen() {
                             "application/json",
                             "text/markdown",
                             "text/plain",
-                            "text/csv"
+                            "text/csv",
+                            // SillyTavern 的 .jsonl 在多数文件管理器里没有专门的 MIME
+                            "application/jsonl",
+                            "application/x-ndjson",
+                            "application/octet-stream"
                         ))
                     }
                     chatFilePickerLauncher.launch(intent)
@@ -1335,6 +1339,8 @@ fun ChatBackupSettingsScreen() {
                                     ChatFormat.MARKDOWN -> context.getString(R.string.backup_format_markdown)
                                     ChatFormat.GENERIC_JSON -> context.getString(R.string.backup_format_generic_json)
                                     ChatFormat.CLAUDE -> context.getString(R.string.backup_format_claude)
+                                    ChatFormat.SILLYTAVERN -> context.getString(R.string.backup_format_sillytavern)
+                                    ChatFormat.PLAIN_TEXT -> context.getString(R.string.backup_format_role_text)
                                     else -> context.getString(R.string.backup_format_unknown)
                                 }
                                 val skippedText = if (importResult.skipped > 0) {

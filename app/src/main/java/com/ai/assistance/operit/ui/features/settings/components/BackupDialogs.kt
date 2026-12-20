@@ -542,6 +542,26 @@ fun ImportFormatDialog(
                         onClick = { onFormatSelected(ChatFormat.GENERIC_JSON) }
                     )
                 }
+
+                item {
+                    ImportFormatOption(
+                        format = ChatFormat.SILLYTAVERN,
+                        title = stringResource(R.string.backup_format_sillytavern),
+                        description = stringResource(R.string.backup_format_sillytavern_desc),
+                        selected = selectedFormat == ChatFormat.SILLYTAVERN,
+                        onClick = { onFormatSelected(ChatFormat.SILLYTAVERN) }
+                    )
+                }
+
+                item {
+                    ImportFormatOption(
+                        format = ChatFormat.PLAIN_TEXT,
+                        title = stringResource(R.string.backup_format_role_text),
+                        description = stringResource(R.string.backup_format_role_text_desc),
+                        selected = selectedFormat == ChatFormat.PLAIN_TEXT,
+                        onClick = { onFormatSelected(ChatFormat.PLAIN_TEXT) }
+                    )
+                }
             }
         },
         confirmButton = {

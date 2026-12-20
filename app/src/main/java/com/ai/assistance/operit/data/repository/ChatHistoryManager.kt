@@ -25,6 +25,7 @@ import com.ai.assistance.operit.data.model.OperitChatArchive
 import com.ai.assistance.operit.data.model.WorkspaceRenameResult
 import com.ai.assistance.operit.util.LocaleUtils
 import com.ai.assistance.operit.data.converter.*
+import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
 import com.ai.assistance.operit.data.exporter.*
 import com.google.gson.GsonBuilder
 import com.google.gson.internal.Streams
@@ -2228,8 +2229,19 @@ class ChatHistoryManager private constructor(private val context: Context) {
                             throw Exception(context.getString(R.string.chat_history_imported_file_empty))
                         }
 
-                        // 转换为 ChatHistory 列表
-                        chatHistories.addAll(convertToOperitFormat(content, format))
+                        if (format == ChatFormat.PLAIN_TEXT) {
+                            // 纯文本「角色名：内容」需要知道哪些角色名属于用户：内置常见称呼 + 全局用户名
+                            val globalUserName =
+                                DisplayPreferencesManager.getInstance(context).globalUserName.first()
+                            val userNames = RoleTextConverter.DEFAULT_USER_SPEAKER_NAMES +
+                                listOfNotNull(globalUserName?.takeIf { it.isNotBlank() })
+                            chatHistories.addAll(
+                                convertRoleTextToOperitFormat(content, userNames)
+                            )
+                        } else {
+                            // 转换为 ChatHistory 列表
+                            chatHistories.addAll(convertToOperitFormat(content, format))
+                        }
                     }
                 }
 
@@ -2308,6 +2320,11 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     GenericJsonConverter().convert(content)
                 }
                 
+                ChatFormat.SILLYTAVERN -> {
+                    AppLogger.d(TAG, "使用 SillyTavern 转换器")
+                    SillyTavernConverter().convert(content)
+                }
+
                 ChatFormat.CLAUDE -> {
                     // Claude 格式暂不支持，回退到通用 JSON
                     AppLogger.d(TAG, "Claude 格式回退到通用 JSON 转换器")
@@ -2322,6 +2339,15 @@ class ChatHistoryManager private constructor(private val context: Context) {
             throw Exception(context.getString(R.string.chat_history_convert_format_failed, e.message ?: ""), e)
         } catch (e: Exception) {
             throw Exception(context.getString(R.string.chat_history_parse_backup_failed, e.message ?: ""), e)
+        }
+    }
+
+    private fun convertRoleTextToOperitFormat(content: String, userNames: Set<String>): List<ChatHistory> {
+        return try {
+            AppLogger.d(TAG, "使用纯文本（角色名：内容）转换器")
+            RoleTextConverter(userNames).convert(content)
+        } catch (e: ConversionException) {
+            throw Exception(context.getString(R.string.chat_history_convert_format_failed, e.message ?: ""), e)
         }
     }
 
