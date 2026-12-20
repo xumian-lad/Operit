@@ -8636,4 +8636,13 @@
     <string name="theme_global_frosted_glass">全局磨砂</string>
     <string name="theme_global_frosted_glass_desc">顶栏、侧边栏、输入栏、聊天气泡改为半透明并模糊背景（Android 13+ 模糊，更低版本仅半透明）；对话框改为半透明。已单独开启液态玻璃/水玻璃或图片气泡的部分保持原样。</string>
     <string name="theme_global_frosted_glass_blur">模糊强度：%1$d</string>
+    <string name="theme_css_import_title">导入 CSS 主题</string>
+    <string name="theme_css_import_desc">从 .css 文件读取背景、主色、气泡颜色、圆角、字号、磨砂等，映射到当前主题设置。</string>
+    <string name="theme_css_import_button">选择 .css 文件</string>
+    <string name="theme_css_import_help_show">支持哪些写法</string>
+    <string name="theme_css_import_help_hide">收起说明</string>
+    <string name="theme_css_import_help">支持的 CSS 子集（其余规则忽略）：\n• 变量（写在 :root 等任意选择器）：--background-color / --bg、--background-image、--background-opacity、--primary-color、--accent-color、--user-bubble-color、--user-text-color、--ai-bubble-color、--ai-text-color（ai 也可写 assistant / bot / char）、--bubble-radius、--font-size、--blur\n• 页面选择器 html / body / :root / #app / .chat / #sheld：background(-color/-image)、font-size、opacity（背景透明度）、filter: blur()（背景模糊）\n• 用户气泡（选择器含 user 或 is_user=\"true\"）、AI 气泡（含 ai / assistant / bot / char 或 is_user=\"false\"）：background(-color)、color、border-radius；通用 .mes / .message / .bubble：border-radius\n• 任意位置的 backdrop-filter: blur(Npx) → 开启「全局磨砂」并设为该强度\n• 颜色：#rgb/#rrggbb/#rrggbbaa、rgb()/rgba()、hsl()/hsla()、常用颜色名；支持 var(--x)\n• 背景图：url(\"https://…\") 或 url(\"data:image/…;base64,…\")；只有背景色时生成纯色背景图\n• border-radius 只决定气泡是否圆角（0 = 直角）；font-size 换算为字体缩放（16px = 1.0，限制 0.8–1.5）；导入气泡颜色会切换到气泡样式\n导入后像手动修改一样，需要点保存才生效。</string>
+    <string name="theme_css_import_result">已导入 %1$d 项，忽略 %2$d 条不支持的规则。点保存后生效</string>
+    <string name="theme_css_import_nothing">没有找到可导入的样式（忽略 %1$d 条规则）</string>
+    <string name="theme_css_import_failed">导入 CSS 主题失败：%1$s</string>
 </resources>

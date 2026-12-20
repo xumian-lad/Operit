@@ -8648,4 +8648,13 @@
     <string name="theme_global_frosted_glass">Global frosted glass</string>
     <string name="theme_global_frosted_glass_desc">Makes the top bar, sidebar, input bar and chat bubbles translucent with a blurred background (blur on Android 13+, translucent only below); dialogs become translucent. Parts that already use liquid/water glass or image bubbles keep their own look.</string>
     <string name="theme_global_frosted_glass_blur">Blur strength: %1$d</string>
+    <string name="theme_css_import_title">Import CSS theme</string>
+    <string name="theme_css_import_desc">Reads background, primary color, bubble colors, corners, font size and frosted glass from a .css file into the current theme settings.</string>
+    <string name="theme_css_import_button">Choose .css file</string>
+    <string name="theme_css_import_help_show">What is supported</string>
+    <string name="theme_css_import_help_hide">Hide help</string>
+    <string name="theme_css_import_help">Supported CSS subset (everything else is ignored):\n• Variables (in :root or any selector): --background-color / --bg, --background-image, --background-opacity, --primary-color, --accent-color, --user-bubble-color, --user-text-color, --ai-bubble-color, --ai-text-color (ai may also be assistant / bot / char), --bubble-radius, --font-size, --blur\n• Page selectors html / body / :root / #app / .chat / #sheld: background(-color/-image), font-size, opacity (background opacity), filter: blur() (background blur)\n• User bubble (selector contains user or is_user=\"true\"), AI bubble (ai / assistant / bot / char or is_user=\"false\"): background(-color), color, border-radius; generic .mes / .message / .bubble: border-radius\n• backdrop-filter: blur(Npx) anywhere → turns on Global frosted glass at that strength\n• Colors: #rgb/#rrggbb/#rrggbbaa, rgb()/rgba(), hsl()/hsla(), common names; var(--x) is resolved\n• Background image: url(\"https://…\") or url(\"data:image/…;base64,…\"); a background color alone becomes a solid background image\n• border-radius only toggles rounded bubbles (0 = square); font-size maps to font scale (16px = 1.0, clamped 0.8–1.5); importing bubble colors switches to the bubble chat style\nLike manual edits, press Save to apply.</string>
+    <string name="theme_css_import_result">Imported %1$d settings, ignored %2$d unsupported rules. Press Save to apply</string>
+    <string name="theme_css_import_nothing">No importable styles found (%1$d rules ignored)</string>
+    <string name="theme_css_import_failed">Failed to import CSS theme: %1$s</string>
 </resources>

@@ -40,6 +40,11 @@ internal fun ThemeSettingsBasicTab(
         shared = shared,
     )
 
+    ThemeSettingsCssImportCard(
+        shared = shared,
+        cardColors = cardColors,
+    )
+
     ThemeSettingsThemeModeSection(
         cardColors = cardColors,
         editorSession = editorSession,
