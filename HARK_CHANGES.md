@@ -142,3 +142,97 @@
 - 跨窗口记忆是截断的原文摘录，不调用模型做总结；500 条×300 字上限约 15 万字，长对话会显著增加提示词长度和费用。
 - 世界书仍是常驻提示词标签，没有按关键词触发；txt/docx 的切分是启发式的。
 - 「角色名：内容」导入只能识别预设的用户称呼和全局用户名，其余都算 AI。
+
+---
+
+# Phase 3
+
+同样未本地编译（沙箱无 JDK/Android SDK），需由 `.github/workflows/android-build.yml` 验证。每个功能单独提交（作者 Hark），未改动 `.github/workflows`。
+
+## 审计：已有能力
+
+| 方向 | 已有实现（文件） | 结论 |
+| --- | --- | --- |
+| 语音识别 STT | `api/speech/SpeechService` 接口 + `SpeechServiceFactory`（Sherpa-ncnn 本地、OpenAI STT、Deepgram，按「语音服务」配置选择）；`ui/floating/voice/SpeechInteractionManager`（悬浮窗/全屏语音助手）；工具箱「语音识别」 | 有。主聊天输入框的麦克风按钮（空草稿时）只是**打开全屏语音助手**，没有「语音消息」 |
+| 语音合成 TTS | `api/voice/VoiceService` + `VoiceServiceFactory`（系统/无障碍、OpenAI、SiliconFlow、MiniMax、豆包、Mimo、VITS、HTTP…）；`ChatViewModel.speakMessage`（朗读 + 自动朗读）；`TtsCleaner`/`TtsSegmenter` | 有。没有「AI 发语音气泡」 |
+| 发图片 | `AttachmentSelector`：相册（`GetMultipleContents("image/*")`）+ 拍照（`TakePicture` + 相机权限）；`AttachmentDelegate` 复制到本地；输入框附件条 `AttachmentChip` 用 Coil 显示缩略图；开「直接图片处理」时 `<link type="image">` 进图片池，气泡显示 120dp 缩略图 | 基本都有。缺口：未开直接图片处理时（或池图片过期）气泡上只剩「图片」小标签 |
+| 联网搜索 | 内置工具 `visit_web`（`StandardWebVisitTool`，可访问任意 URL/搜索页）；内置 JS 包 `various_search`（必应/百度/搜狗/夸克，默认启用）、`duckduckgo`、`google_search`、`tavily`、`zhipu_search` | 有，但全部受全局「工具」开关（`ApiPreferences.enable_tools`）控制，关掉工具的陪伴聊天里无法单独联网 |
+| 无障碍/屏幕自动化 | `accessibility.apk` 提供者；工具 `tap`/`click_element`/`swipe`/`press_key`/`get_page_info`/`capture_screenshot`（`ToolRegistration`）；`AccessibilityVoiceProvider` | 已有，本次不涉及 |
+| 主题模糊 | 背景图模糊（`use_background_blur` + 半径，`Modifier.blur`）；逐组件「液态玻璃」（kyant backdrop，`LiquidGlass.kt`，API 33+）与「水玻璃」（`WaterGlass.kt`）：侧边栏、输入栏、用户/AI 气泡各有开关 | 有逐项玻璃效果，没有一键全局磨砂和统一强度；顶栏/对话框没有 |
+| 头像 | 用户/AI 头像（主题 `custom_user_avatar_uri`/`custom_ai_avatar_uri`、角色卡头像、形状/圆角）；`AvatarRepository`（Live2D/DragonBones 等虚拟形象） | 已有，本次不涉及 |
+| CSS 主题 | 无 | 新增 |
+
+## 1. 语音消息 + 「他发语音」
+
+**用户语音消息**
+- 输入框（经典 + Agent 两种布局，共 3 处）在**草稿为空且 AI 未在处理**时，发送按钮左侧多一个「语音消息」按钮（`VoiceMessageRecordButton`，与原麦克风=全屏语音助手是两个功能）。
+- 点击打开 `VoiceMessageRecorderDialog`：申请 `RECORD_AUDIO`，像 `SpeechInteractionManager` 一样请求麦克风前台 + 唤醒词让出麦克风，用 `SpeechServiceFactory.getInstance()`（当前 STT 配置）连续识别，实时显示转写与音量/时长；「发送」停止识别并最多等 3 秒最终结果，「取消」丢弃。**不保存录音文件**，只保留转写文本。
+- 发送内容为 `<voice_message duration="秒">转写</voice_message>`（`util/VoiceMessageTags`，转义 `& < >`），走 `ChatViewModel.sendTextMessage`；手动回复模式下照文字消息一样只追加。
+- 显示：气泡/光标两种样式的用户消息正文改用 `UserMessageBodyText`，内容是语音消息时画语音条（图标 + 时长 + 波形条），下方「转文字」点击展开/收起。
+- 模型侧：`AIMessageManager.sendMessage` 的当前消息与 `processUserMessage` 的历史消息都先 `VoiceMessageTags.toModelText()`，**模型只收到转写文本**；首条消息的兜底标题也用转写文本。
+
+**AI 发语音**
+- 新偏好 `ai_voice_reply_enabled`（`UserPreferencesManager`，默认关），开关「他发语音」在聊天设置·行为（经典/Agent）与 Waifu 模式设置。
+- 开启后 `ConversationService` 在系统提示词追加 `FunctionalPrompts.aiVoiceReplyRule`：把要说出口的话写进成对标签 `<voice>…</voice>`（通常整条回复放进一个）。
+- `plugins/voice/VoiceMessagePlugin`（注册在 `PluginRegistry.initializeBuiltins`）把 `<voice>` 作为 XML 渲染插件渲染成语音气泡：按字数估算时长，点击播放/再点停止（`AiVoicePlayback`：`VoiceServiceFactory.getInstance` + 当前 TTS 配置的清洗正则 + `TtsSegmenter` 分段），文字默认折叠。注册为渲染插件后 Waifu 分句链路（`supportsTag`）会保留该标签。`<voice>` 标签**无论开关**都会渲染（保证历史一致），开关只控制提示词。
+
+## 2. 发图片（只补缺口）
+- `BubbleUserMessageComposable`：图片附件（`type=image/*`）且本地文件存在（`/…`、`file://`、`content://`）时，在气泡上方显示 120dp 缩略图（Coil），点击打开原有附件查看器；池图片过期但本地文件还在时用本地文件代替「图片已过期」标签；已显示为缩略图的图片附件不再重复显示为小标签（直接图片处理模式下原来是缩略图 + 标签两份）。
+- 光标（Prompt）样式保持标签式显示，未改。
+
+## 3. 全局磨砂
+- 主题值 `global_frosted_glass`（默认关）、`global_frosted_glass_blur`（默认 20，滑块 2–40），加入 `UserPreferencesManager` 主题键列表（随角色卡/群组主题复制、重置）与 `ThemePreferenceSnapshot`。
+- 主题设置 → 背景 新增「全局磨砂」卡片（`ThemeSettingsGlobalFrostedCard`），开关 + 强度滑块。
+- `ui/theme/FrostedGlass.kt`：`Modifier.frostedGlass()` 复用液态玻璃的 kyant backdrop（`LocalLiquidGlassBackdrop`，只模糊、不折射），API 33+（与现有 `isLiquidGlassSupported` 一致）；更低版本只画半透明表面 + 细边框（需求方要求的半透明降级）。
+- 作用范围：顶栏（`AppContent` 的 `TopAppBar`）、手机侧边栏（`PhoneLayout`）与平板侧边栏（`TabletLayout`）、经典/Agent 输入栏、气泡样式的用户/AI 气泡。已单独开液态玻璃/水玻璃、或使用图片气泡的部分保持原样。
+- 对话框：Material3 `AlertDialog` 默认容器色 `surfaceContainerHigh` 在开启时 alpha 0.86（`Theme.kt`）。对话框是独立窗口，拿不到主界面的 backdrop 层，所以**只半透明、不模糊**。
+
+## 4. 导入 CSS 主题
+- 主题设置 → 基础 顶部「导入 CSS 主题」卡片（`ThemeSettingsCssImportCard`），选择 .css 后由 `data/importer/CssThemeParser` 解析，写入当前主题编辑会话（和手动修改一样，**点保存生效**）；Toast「已导入 N 项，忽略 M 条不支持的规则」。卡片内「支持哪些写法」展开即为下列子集说明（`theme_css_import_help`）。
+
+**支持的子集**
+- CSS 变量（任意选择器内，通常 `:root`）：
+  - `--background-color` / `--bg-color` / `--bg` → 纯色背景
+  - `--background-image` / `--bg-image` → 背景图；`--background-opacity` → 背景透明度
+  - `--primary-color` / `--primary` / `--theme-color` / `--main-color` → 自定义主色（同时开启自定义颜色）
+  - `--accent-color` / `--secondary-color` / `--accent` / `--secondary` → 自定义次色
+  - `--user-bubble-color` / `--user-bubble-bg` / `--user-bg`、`--user-text-color` / `--user-color`
+  - `--ai-bubble-color` / `--ai-bubble-bg` / `--ai-bg`、`--ai-text-color` / `--ai-color`（`ai` 可换成 `assistant`/`bot`/`char`）
+  - `--bubble-radius` / `--border-radius` / `--radius`、`--font-size`、`--blur` / `--glass-blur` / `--backdrop-blur`
+- 页面选择器 `html`、`body`、`:root`、`#app`、`.app`、`#chat`、`.chat`、`#sheld`、`*`：`background-color`、`background`（取其中的 url 与颜色）、`background-image`、`font-size`、`opacity`（→ 背景透明度）、`filter: blur()`（→ 背景模糊）。
+- 用户气泡选择器（含 `user` 词或 `is_user="true"`）与 AI 气泡选择器（含 `ai`/`assistant`/`bot`/`char` 或 `is_user="false"`）：`background(-color)`、`color`、`border-radius`；通用 `.mes`/`.message`/`.bubble`/`.mes_block`/`.mes_text`/`.chat-message`：`border-radius`。
+- 任意位置 `backdrop-filter` / `-webkit-backdrop-filter: blur(Npx)` → 开启全局磨砂，强度 N（限制 2–40）。
+- 值：`#rgb/#rgba/#rrggbb/#rrggbbaa`、`rgb()/rgba()`（逗号或空格、百分比）、`hsl()/hsla()`、约 40 个常用颜色名；`var(--x[, 默认])` 最多 5 层；长度 px/rem/em(×16)/pt/%；`!important` 忽略；`@media`/`@supports`/`@layer` 内规则照常展开。
+- 背景图：`url("https://…")`（OkHttp 下载）或 `url("data:image/…;base64,…")`；只有背景色时生成 32×32 纯色 PNG 作为背景图并设透明度 1。都复制到内部存储（与手动选背景同一 `FileUtils.copyFileToInternalStorage`，注册为编辑会话暂存资源，未保存会被清理）。
+- 映射限制：`border-radius` 只决定气泡圆角开/关（0 = 直角；仓库没有圆角半径值）；`font-size` 换算成字体缩放（16px = 1.0，限制 0.8–1.5，与设置滑块一致）；导入任何气泡颜色会把聊天风格切到「气泡」（这些颜色只作用于气泡样式）；只给次色不给主色时次色不生效（主题只在有主色时套用次色）。
+- 其它一切（`@import`/`@font-face`/`@keyframes`、相对路径 url、动画、阴影、选择器不认识或属性不支持的声明）忽略并计入 Toast 的「忽略」数。
+
+## 5. 允许联网搜索
+- 新偏好 `allow_web_search`（默认关），开关「允许联网搜索」在聊天设置·行为（经典/Agent）与 Waifu 模式设置。
+- 只在**全局工具关闭**时起作用（全局工具开启时 AI 本来就有 `visit_web` 和各搜索包）：
+  - Tool Call 模式：`EnhancedAIService` 工具列表只保留 `visit_web`（不加 `package_proxy`）；CLI 工具模式下不提供。
+  - 提示词：`ConversationService` 追加 `FunctionalPrompts.webSearchOnlyRule`，说明用 `https://www.bing.com/search?q=…` / DuckDuckGo HTML 结果页搜索、闲聊不搜；非 Tool Call 模式附 `<tool name="visit_web">` XML 调用格式。
+- 没有新写搜索工具，复用现有 `visit_web`。
+
+## Phase 3 涉及文件
+- 新增：`util/VoiceMessageTags.kt`、`plugins/voice/VoiceMessagePlugin.kt`、`ui/features/chat/components/voice/VoiceMessageBubble.kt`、`ui/features/chat/components/voice/VoiceMessageRecorderDialog.kt`、`ui/features/chat/components/style/input/common/VoiceMessageRecordButton.kt`、`ui/theme/FrostedGlass.kt`、`ui/features/settings/screens/theme/ThemeSettingsGlobalFrostedCard.kt`、`ui/features/settings/screens/theme/ThemeSettingsCssImportCard.kt`、`data/importer/CssThemeParser.kt`
+- 修改：`UserPreferencesManager`、`ThemePreferenceSnapshot`、`FunctionalPrompts`、`ConversationService`、`EnhancedAIService`、`AIMessageManager`、`MessageProcessingDelegate`、`PluginRegistry`、`AIChatScreen`、`ClassicChatInputSection`、`ClassicChatSettingsBar`、`AgentChatInputSection`、`BubbleUserMessageComposable`、`BubbleAiMessageComposable`、`cursor/UserMessageComposable`、`AppContent`、`PhoneLayout`、`TabletLayout`、`Theme.kt`、`ThemeSettingsBackgroundTab`、`ThemeSettingsBasicTab`、`WaifuModeSettingsScreen`、`values/strings.xml`、`values-en/strings.xml`
+
+## Phase 3 可能编译不过 / 需要关注的点
+1. `Modifier.frostedGlass` 调 `drawBackdrop(backdrop, shape = { shape }, effects = { blur(..) }, highlight = { Highlight(..) }, shadow = { Shadow(..) }, onDrawSurface = { .. })`，参数与 `LiquidGlass.kt` 的调用一一对应；`shape` 参数类型按现有用法用 `CornerBasedShape`（无法核对 backdrop 1.0.6 源码）。
+2. `VoiceMessagePlugin` 的 `XmlRenderResult.ComposableRender { modifier, color, _ -> … }` 内用了 `LocalContext.current`、`collectAsState`，与 Phase 2 `StickerPlugin` 同样依赖 lambda 被推断为 `@Composable`。
+3. `Icons.Default.GraphicEq/Stop/KeyboardArrowUp/Down`、`Icons.Outlined.KeyboardVoice/RecordVoiceOver/TravelExplore`、`Icons.Default.UploadFile` 来自 material-icons-extended（仓库已依赖）。
+4. `VoiceMessageRecorderDialog`：`LinearProgressIndicator(progress = { … })` 为 lambda 重载（仓库 `ExportDialogs` 同用法）；`mutableIntStateOf`/`mutableFloatStateOf` 需 Compose runtime 1.5+（仓库已在用）。
+5. `AgentBehaviorSettingsGroupItem` 新增必填参数 `onAiVoiceReplyInfoClick`、`onAllowWebSearchInfoClick`，唯一调用点已同步。
+6. `ClassicChatInputSection`/`AgentChatInputSection` 新增 `onRecordVoiceMessage: (() -> Unit)? = null`，在 `onClick` lambda 内对参数做智能转换（参数是 `val`，可以转换）。
+7. `CssThemeParser` 为纯 Kotlin（正则 + 手写扫描），`Result.backgroundColor` 在 `ThemeSettingsCssImportCard` 里靠智能转换传给 `Bitmap.eraseColor`；OkHttp 4 属性写法 `response.code/body`、`MediaType.subtype`。
+8. 其它语言（es/id/ja/ko/ms/pt-BR/ro）未补翻译，回落到默认中文。
+
+## Phase 3 已知限制
+- 用户语音消息不保存录音，气泡不能回放原声，只能看转写；转写质量取决于当前 STT 配置（本地 Sherpa 需先下载模型）。语音消息不参与 Waifu「合并发送」缓冲，直接发送。
+- 录音对话框与悬浮窗语音共用 `SpeechServiceFactory` 单例；同时开着全屏语音助手时两者会抢同一个识别会话。
+- `AiVoicePlayback` 的「正在播放」状态在 `speak()` 返回后清除；若某个 TTS 提供者的 `speak()` 只是排队就返回，图标会比实际播放先变回播放键。它与 `ChatViewModel` 的朗读会话（暂停/继续控制条）互不知晓，同时用会互相打断。
+- AI 是否真的用 `<voice>` 取决于模型遵循提示词；普通（非 `<voice>`）回复仍是文字气泡。`<voice>` 在悬浮窗/Web Chat 等其它渲染端不一定支持。
+- 用户消息的复制/编辑仍是原始 `<voice_message>` 文本；聊天记录导出也是原始标签。
+- 全局磨砂：模糊只在 API 33+；API 31–32 也只有半透明（现有 backdrop 库门槛是 33，没有另写 RenderEffect 路径）。聊天页自己的 `ChatScreenHeader`、光标样式消息、底部弹窗/菜单/卡片未改；对话框只半透明不模糊。
+- 联网搜索只开放 `visit_web`，搜索质量取决于必应/DuckDuckGo 结果页能否被抓取；若角色卡的工具权限禁止内置工具 `visit_web`，执行时仍会被拒绝。
