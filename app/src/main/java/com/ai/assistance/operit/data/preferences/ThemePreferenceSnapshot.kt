@@ -90,6 +90,7 @@ data class ThemePreferenceValues(
                     "force_app_bar_content_color_enabled" to false,
                     "chat_header_overlay_mode" to false,
                     "use_background_blur" to false,
+                    "global_frosted_glass" to false,
                     "bubble_show_avatar" to true,
                     "bubble_wide_layout_enabled" to false,
                     "cursor_user_bubble_follow_theme" to true,
@@ -122,6 +123,7 @@ data class ThemePreferenceValues(
                 floats = mapOf(
                     "background_image_opacity" to 0.3f,
                     "background_blur_radius" to 10f,
+                    "global_frosted_glass_blur" to 20f,
                     "avatar_corner_radius" to 8f,
                     "font_scale" to 1f,
                     "bubble_user_image_crop_left" to 0f,
@@ -201,6 +203,8 @@ data class ThemePreferenceSnapshot(
     val appBarContentColorMode: String get() = values.requiredString("app_bar_content_color_mode")
     val useBackgroundBlur: Boolean get() = values.requiredBoolean("use_background_blur")
     val backgroundBlurRadius: Float get() = values.requiredFloat("background_blur_radius")
+    val globalFrostedGlass: Boolean get() = values.requiredBoolean("global_frosted_glass")
+    val globalFrostedGlassBlur: Float get() = values.requiredFloat("global_frosted_glass_blur")
     val chatStyle: String get() = values.requiredString("chat_style")
     val inputStyle: String get() = values.requiredString("input_style")
     val bubbleShowAvatar: Boolean get() = values.requiredBoolean("bubble_show_avatar")

@@ -58,6 +58,8 @@ import com.ai.assistance.operit.ui.main.navigation.retainedRouteKeysOnContentAtt
 import com.ai.assistance.operit.ui.main.screens.Screen
 import com.ai.assistance.operit.ui.common.composedsl.ToolPkgComposeDslToolScreen
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import com.ai.assistance.operit.ui.theme.frostedGlass
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -184,6 +186,13 @@ fun AppContent(
     // Get AppBar custom color settings
     val useCustomAppBarColor = themeSnapshot.useCustomAppBarColor
     val customAppBarColor = themeSnapshot.customAppBarColor
+    val globalFrostedGlass = themeSnapshot.globalFrostedGlass
+    val frostedAppBarBaseColor =
+        when {
+            toolbarTransparent -> MaterialTheme.colorScheme.surface
+            useCustomAppBarColor && customAppBarColor != null -> Color(customAppBarColor)
+            else -> MaterialTheme.colorScheme.primary
+        }
 
     // Get AppBar content color settings
     val forceAppBarContentColor = themeSnapshot.forceAppBarContentColor
@@ -272,6 +281,13 @@ fun AppContent(
                 // 使用 windowInsets 参数让 TopAppBar 自己处理状态栏的 insets
                 TopAppBar(
                     windowInsets = WindowInsets.statusBars,
+                    // 全局磨砂：顶栏半透明 + 背景模糊（工具栏透明时以 surface 作为底色）
+                    modifier =
+                        Modifier.frostedGlass(
+                            enabled = globalFrostedGlass,
+                            shape = RoundedCornerShape(0.dp),
+                            containerColor = frostedAppBarBaseColor,
+                        ),
                     title = {
                         if (titleContent != null) {
                             titleContent.content()
@@ -353,6 +369,7 @@ fun AppContent(
                     TopAppBarDefaults.topAppBarColors(
                         containerColor =
                         when {
+                            globalFrostedGlass -> Color.Transparent
                             toolbarTransparent -> Color.Transparent
                             useCustomAppBarColor && customAppBarColor != null -> Color(customAppBarColor)
                             else -> MaterialTheme.colorScheme.primary

@@ -64,6 +64,8 @@ import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
 import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.frostedGlass
+import com.ai.assistance.operit.ui.theme.isGlobalFrostedGlassEnabled
 import com.ai.assistance.operit.ui.theme.resolveConfiguredFontFamily
 import com.ai.assistance.operit.ui.theme.waterGlass
 import java.io.File
@@ -211,6 +213,10 @@ fun BubbleUserMessageComposable(
     val waterGlassEnabled = !isHiddenPlaceholder && enableWaterGlass && isWaterGlassSupported()
     val liquidGlassEnabled =
         !isHiddenPlaceholder && !waterGlassEnabled && enableLiquidGlass && isLiquidGlassSupported()
+    // 全局磨砂：气泡没有单独开液态/水玻璃、也没用图片气泡时，半透明 + 背景模糊
+    val frostedBubbleEnabled =
+        !isHiddenPlaceholder && isGlobalFrostedGlassEnabled() &&
+            !liquidGlassEnabled && !waterGlassEnabled && bubbleImageStyle == null
     val effectiveBubbleImageStyle =
         if (isHiddenPlaceholder || liquidGlassEnabled || waterGlassEnabled) {
             null
@@ -504,16 +510,21 @@ fun BubbleUserMessageComposable(
                                         blurRadius = 28.dp,
                                         overlayAlphaBoost = 0.10f,
                                         enableLens = false,
+                                    )
+                                    .frostedGlass(
+                                        enabled = frostedBubbleEnabled,
+                                        shape = bubbleShape,
+                                        containerColor = effectiveBackgroundColor,
                                     ),
                             shape = bubbleShape,
                             color =
-                                if (liquidGlassEnabled || waterGlassEnabled) {
+                                if (liquidGlassEnabled || waterGlassEnabled || frostedBubbleEnabled) {
                                     Color.Transparent
                                 } else {
                                     effectiveBackgroundColor
                                 },
                             tonalElevation =
-                                if (liquidGlassEnabled || waterGlassEnabled || isHiddenPlaceholder) {
+                                if (liquidGlassEnabled || waterGlassEnabled || frostedBubbleEnabled || isHiddenPlaceholder) {
                                     0.dp
                                 } else {
                                     2.dp
@@ -645,16 +656,21 @@ fun BubbleUserMessageComposable(
                                         blurRadius = 28.dp,
                                         overlayAlphaBoost = 0.10f,
                                         enableLens = false,
+                                    )
+                                    .frostedGlass(
+                                        enabled = frostedBubbleEnabled,
+                                        shape = bubbleShape,
+                                        containerColor = effectiveBackgroundColor,
                                     ),
                             shape = bubbleShape,
                             color =
-                                if (liquidGlassEnabled || waterGlassEnabled) {
+                                if (liquidGlassEnabled || waterGlassEnabled || frostedBubbleEnabled) {
                                     Color.Transparent
                                 } else {
                                     effectiveBackgroundColor
                                 },
                             tonalElevation =
-                                if (liquidGlassEnabled || waterGlassEnabled || isHiddenPlaceholder) {
+                                if (liquidGlassEnabled || waterGlassEnabled || frostedBubbleEnabled || isHiddenPlaceholder) {
                                     0.dp
                                 } else {
                                     2.dp

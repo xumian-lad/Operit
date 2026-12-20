@@ -110,6 +110,11 @@ internal fun ThemeSettingsBackgroundTab(
         backgroundBlurRadiusInput = backgroundBlurRadiusInput,
         onBackgroundBlurRadiusInputChange = { backgroundBlurRadiusInput = it },
     )
+
+    ThemeSettingsGlobalFrostedCard(
+        editorSession = editorSession,
+        cardColors = cardColors,
+    )
 }
 
 internal data class ThemeSettingsBackgroundRuntime(

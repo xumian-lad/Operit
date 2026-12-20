@@ -487,6 +487,9 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 }
             }
 
+            // 全局磨砂：AlertDialog 等默认容器色 surfaceContainerHigh 改为半透明（对话框是独立窗口，
+            // 取不到主界面的 backdrop 层，只做半透明，不做模糊）
+            val dialogContainerAlpha = if (themeSnapshot.globalFrostedGlass) 0.86f else 1f
             if (useBackgroundImage && backgroundImageUri != null) {
                 MaterialTheme(
                     colorScheme =
@@ -496,7 +499,7 @@ fun OperitTheme(content: @Composable () -> Unit) {
                             background = colorScheme.background.copy(alpha = 1f),
                             surfaceContainer = colorScheme.surfaceContainer.copy(alpha = 1f),
                             surfaceContainerHigh =
-                                colorScheme.surfaceContainerHigh.copy(alpha = 1f),
+                                colorScheme.surfaceContainerHigh.copy(alpha = dialogContainerAlpha),
                             surfaceContainerHighest =
                                 colorScheme.surfaceContainerHighest.copy(alpha = 1f),
                             surfaceContainerLow =
@@ -509,7 +512,11 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 )
             } else {
                 MaterialTheme(
-                    colorScheme = colorScheme,
+                    colorScheme =
+                        colorScheme.copy(
+                            surfaceContainerHigh =
+                                colorScheme.surfaceContainerHigh.copy(alpha = dialogContainerAlpha),
+                        ),
                     typography = customTypography,
                     content = content,
                 )

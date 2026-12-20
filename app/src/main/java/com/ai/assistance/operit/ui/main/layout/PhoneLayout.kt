@@ -48,6 +48,8 @@ import com.ai.assistance.operit.ui.main.components.rememberNavigationDrawerAppea
 import com.ai.assistance.operit.ui.main.screens.GestureStateHolder
 import com.ai.assistance.operit.ui.main.screens.Screen
 import com.ai.assistance.operit.ui.theme.waterGlass
+import com.ai.assistance.operit.ui.theme.frostedGlass
+import com.ai.assistance.operit.ui.theme.isGlobalFrostedGlassEnabled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -144,6 +146,8 @@ fun PhoneLayout(
         val dragThreshold = 40f
 
         val drawerAppearance = rememberNavigationDrawerAppearance()
+        // 全局磨砂：侧边栏未单独开水玻璃时，半透明 + 背景模糊
+        val drawerFrosted = isGlobalFrostedGlassEnabled() && !drawerAppearance.waterGlassEnabled
         val drawerShape =
                 MaterialTheme.shapes.medium.copy(
                         topEnd = CornerSize(16.dp),
@@ -282,12 +286,19 @@ fun PhoneLayout(
                                                         if (enableNavigationAnimation) 0.07f
                                                         else 0.04f
                                         )
+                                        .frostedGlass(
+                                                enabled = drawerFrosted,
+                                                shape = drawerShape,
+                                                containerColor = drawerAppearance.containerColor
+                                        )
                                         .zIndex(2f),
                         shape = drawerShape,
                         color =
-                                if (drawerAppearance.waterGlassEnabled) Color.Transparent
+                                if (drawerAppearance.waterGlassEnabled || drawerFrosted) Color.Transparent
                                 else drawerAppearance.containerColor,
-                        shadowElevation = if (drawerAppearance.waterGlassEnabled) 0.dp else sidebarElevation
+                        shadowElevation =
+                                if (drawerAppearance.waterGlassEnabled || drawerFrosted) 0.dp
+                                else sidebarElevation
                 ) {
                         DrawerContent(
                                 navItems = navItems,

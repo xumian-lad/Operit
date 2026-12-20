@@ -74,6 +74,8 @@ import com.ai.assistance.operit.ui.floating.FloatingMode
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
 import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.frostedGlass
+import com.ai.assistance.operit.ui.theme.isGlobalFrostedGlassEnabled
 import com.ai.assistance.operit.ui.theme.waterGlass
 import com.ai.assistance.operit.util.ChatUtils
 import androidx.compose.ui.res.stringResource
@@ -260,6 +262,9 @@ fun ClassicChatInputSection(
         chatInputTransparent && chatInputLiquidGlass && !chatInputWaterGlass && isLiquidGlassSupported()
     val inputWaterGlassEnabled =
         chatInputTransparent && chatInputWaterGlass && isWaterGlassSupported()
+    // 全局磨砂：输入栏没有单独开液态/水玻璃时，半透明 + 背景模糊
+    val inputFrosted =
+        isGlobalFrostedGlassEnabled() && !inputLiquidGlassEnabled && !inputWaterGlassEnabled
     val containerShape = if (chatInputFloating) RoundedCornerShape(22.dp) else RoundedCornerShape(0.dp)
     val containerModifier =
         if (chatInputFloating) {
@@ -295,9 +300,14 @@ fun ClassicChatInputSection(
                     blurRadius = if (chatInputFloating) 16.dp else 20.dp,
                     overlayAlphaBoost = if (chatInputFloating) 0.06f else 0.10f,
                 )
+                .frostedGlass(
+                    enabled = inputFrosted,
+                    shape = containerShape,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                )
                 .clip(containerShape)
                 .background(
-                    if (inputLiquidGlassEnabled || inputWaterGlassEnabled) {
+                    if (inputLiquidGlassEnabled || inputWaterGlassEnabled || inputFrosted) {
                         Color.Transparent
                     } else {
                         surfaceColor

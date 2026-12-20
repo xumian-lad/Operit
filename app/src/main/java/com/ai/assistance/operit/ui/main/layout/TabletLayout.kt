@@ -31,6 +31,9 @@ import com.ai.assistance.operit.ui.main.components.DrawerContent
 import com.ai.assistance.operit.ui.main.components.rememberNavigationDrawerAppearance
 import com.ai.assistance.operit.ui.main.screens.Screen
 import com.ai.assistance.operit.ui.theme.waterGlass
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.ai.assistance.operit.ui.theme.frostedGlass
+import com.ai.assistance.operit.ui.theme.isGlobalFrostedGlassEnabled
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.RowScope
 
@@ -116,6 +119,9 @@ fun TabletLayout(
                                 label = "contentWidth"
                         )
 
+                // 全局磨砂：侧边栏未单独开水玻璃时，半透明 + 背景模糊
+                val sidebarFrosted =
+                        isGlobalFrostedGlassEnabled() && !drawerAppearance.waterGlassEnabled
                 // 侧边栏区域，使用动画宽度，无圆角以完全遮住背景
                 Surface(
                         modifier =
@@ -129,10 +135,16 @@ fun TabletLayout(
                                                 borderWidth = 0.7.dp,
                                                 overlayAlphaBoost = 0.04f
                                         )
+                                        .frostedGlass(
+                                                enabled = sidebarFrosted,
+                                                shape = RoundedCornerShape(0.dp),
+                                                containerColor = drawerAppearance.containerColor
+                                        )
                                         .zIndex(2f), // 确保侧边栏在主内容之上
-                        shadowElevation = if (drawerAppearance.waterGlassEnabled) 0.dp else 4.dp,
+                        shadowElevation =
+                                if (drawerAppearance.waterGlassEnabled || sidebarFrosted) 0.dp else 4.dp,
                         color =
-                                if (drawerAppearance.waterGlassEnabled) Color.Transparent
+                                if (drawerAppearance.waterGlassEnabled || sidebarFrosted) Color.Transparent
                                 else drawerAppearance.containerColor
                 ) {
                         Crossfade(

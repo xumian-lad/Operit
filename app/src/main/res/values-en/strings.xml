@@ -8645,4 +8645,7 @@
     <string name="voice_message_stop">Stop</string>
     <string name="ai_voice_reply">AI sends voice</string>
     <string name="ai_voice_reply_desc">When on, the AI is asked to put what it says inside &lt;voice&gt;&lt;/voice&gt;. Those parts show as voice bubbles you can tap to play with the current TTS, with the text foldable.</string>
+    <string name="theme_global_frosted_glass">Global frosted glass</string>
+    <string name="theme_global_frosted_glass_desc">Makes the top bar, sidebar, input bar and chat bubbles translucent with a blurred background (blur on Android 13+, translucent only below); dialogs become translucent. Parts that already use liquid/water glass or image bubbles keep their own look.</string>
+    <string name="theme_global_frosted_glass_blur">Blur strength: %1$d</string>
 </resources>

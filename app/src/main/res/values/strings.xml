@@ -8633,4 +8633,7 @@
     <string name="voice_message_stop">停止播放</string>
     <string name="ai_voice_reply">他发语音</string>
     <string name="ai_voice_reply_desc">开启后提示 AI 把要说出口的话放进 &lt;voice&gt;&lt;/voice&gt;，聊天里显示为语音气泡，点击用当前 TTS 播放，文字可展开查看。</string>
+    <string name="theme_global_frosted_glass">全局磨砂</string>
+    <string name="theme_global_frosted_glass_desc">顶栏、侧边栏、输入栏、聊天气泡改为半透明并模糊背景（Android 13+ 模糊，更低版本仅半透明）；对话框改为半透明。已单独开启液态玻璃/水玻璃或图片气泡的部分保持原样。</string>
+    <string name="theme_global_frosted_glass_blur">模糊强度：%1$d</string>
 </resources>

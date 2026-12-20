@@ -154,6 +154,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
         // 背景模糊设置
         private val USE_BACKGROUND_BLUR = booleanPreferencesKey("use_background_blur")
         private val BACKGROUND_BLUR_RADIUS = floatPreferencesKey("background_blur_radius")
+        // 全局磨砂：顶栏/侧边栏/输入栏/对话框/气泡半透明 + 背景模糊（主题值，随主题配置复制）
+        private val GLOBAL_FROSTED_GLASS = booleanPreferencesKey("global_frosted_glass")
+        private val GLOBAL_FROSTED_GLASS_BLUR = floatPreferencesKey("global_frosted_glass_blur")
 
         // 字体设置
         private val USE_CUSTOM_FONT = booleanPreferencesKey("use_custom_font")
@@ -884,6 +887,7 @@ class UserPreferencesManager private constructor(private val context: Context) {
             CHAT_INPUT_LIQUID_GLASS,
             CHAT_INPUT_WATER_GLASS,
             FORCE_APP_BAR_CONTENT_COLOR_ENABLED, CHAT_HEADER_OVERLAY_MODE, USE_BACKGROUND_BLUR,
+            GLOBAL_FROSTED_GLASS,
             BUBBLE_SHOW_AVATAR, BUBBLE_WIDE_LAYOUT_ENABLED, CURSOR_USER_BUBBLE_FOLLOW_THEME, CURSOR_USER_BUBBLE_LIQUID_GLASS,
             CURSOR_USER_BUBBLE_WATER_GLASS, BUBBLE_USER_BUBBLE_LIQUID_GLASS, BUBBLE_USER_BUBBLE_WATER_GLASS,
             BUBBLE_AI_BUBBLE_LIQUID_GLASS, BUBBLE_AI_BUBBLE_WATER_GLASS, BUBBLE_USER_USE_IMAGE,
@@ -908,7 +912,8 @@ class UserPreferencesManager private constructor(private val context: Context) {
 
     private fun getAllFloatThemeKeys(): List<Preferences.Key<Float>> {
         return listOf(
-            BACKGROUND_IMAGE_OPACITY, BACKGROUND_BLUR_RADIUS, KEY_AVATAR_CORNER_RADIUS, FONT_SCALE,
+            BACKGROUND_IMAGE_OPACITY, BACKGROUND_BLUR_RADIUS, GLOBAL_FROSTED_GLASS_BLUR,
+            KEY_AVATAR_CORNER_RADIUS, FONT_SCALE,
             BUBBLE_USER_IMAGE_CROP_LEFT, BUBBLE_USER_IMAGE_CROP_TOP, BUBBLE_USER_IMAGE_CROP_RIGHT,
             BUBBLE_USER_IMAGE_CROP_BOTTOM, BUBBLE_USER_IMAGE_REPEAT_START, BUBBLE_USER_IMAGE_REPEAT_END,
             BUBBLE_USER_IMAGE_REPEAT_Y_START, BUBBLE_USER_IMAGE_REPEAT_Y_END, BUBBLE_USER_IMAGE_SCALE,
