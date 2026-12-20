@@ -2,6 +2,7 @@ package com.ai.assistance.operit.services.core
 
 import android.content.Context
 import com.ai.assistance.operit.util.AppLogger
+import com.ai.assistance.operit.util.ChatUtils
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.ai.assistance.operit.R
@@ -1141,6 +1142,14 @@ class MessageProcessingDelegate(
                     } else {
                         false
                     }
+                // Waifu 分段会经过 cleanContentForWaifu 去掉 <think>，开启后在收尾时把思考链
+                // 挂回第一条分段消息，界面照常渲染为可折叠的「思考过程」块。
+                val waifuShowThinking =
+                    if (isWaifuModeEnabled) {
+                        waifuPreferences.waifuShowThinkingFlow.first()
+                    } else {
+                        false
+                    }
 
                 requestSentAt = System.currentTimeMillis()
                 requestStartElapsed = messageTimingNow()
@@ -1268,10 +1277,27 @@ class MessageProcessingDelegate(
                 suspend fun syncWaifuMessageMetrics(sourceMessage: ChatMessage) {
                     if (!effectivePersistTurn || chatId == null || waifuEmittedMessages.isEmpty()) return
 
+                    val waifuThinkingContent =
+                        if (waifuShowThinking) {
+                            ChatUtils.extractThinkingContent(sourceMessage.content).second.trim()
+                        } else {
+                            ""
+                        }
+
                     withContext(Dispatchers.Main) {
                         waifuEmittedMessages.indices.forEach { index ->
+                            val baseMessage = waifuEmittedMessages[index]
+                            val segmentContent =
+                                if (index == 0 && waifuThinkingContent.isNotBlank()) {
+                                    // 先去掉已挂上的思考块，保证多次同步时不会重复叠加
+                                    "<think>\n" + waifuThinkingContent + "\n</think>\n\n" +
+                                        ChatUtils.removeThinkingContent(baseMessage.content)
+                                } else {
+                                    baseMessage.content
+                                }
                             val updatedMessage =
-                                waifuEmittedMessages[index].copy(
+                                baseMessage.copy(
+                                    content = segmentContent,
                                     inputTokens = sourceMessage.inputTokens,
                                     outputTokens = sourceMessage.outputTokens,
                                     cachedInputTokens = sourceMessage.cachedInputTokens,

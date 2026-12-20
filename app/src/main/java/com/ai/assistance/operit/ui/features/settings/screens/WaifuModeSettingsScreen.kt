@@ -65,6 +65,10 @@ fun WaifuModeSettingsScreen(
     val enableEmoticons = waifuPreferences.waifuEnableEmoticonsFlow.collectAsState(initial = false).value
     val enableSelfie = waifuPreferences.waifuEnableSelfieFlow.collectAsState(initial = false).value
     val enableMergeSend = waifuPreferences.waifuEnableMergeSendFlow.collectAsState(initial = false).value
+    val showThinking =
+        waifuPreferences.waifuShowThinkingFlow.collectAsState(
+            initial = WaifuPreferences.DEFAULT_WAIFU_SHOW_THINKING
+        ).value
     val mergeSendDelayMs =
         waifuPreferences.waifuMergeSendDelayMsFlow.collectAsState(
             initial = WaifuPreferences.DEFAULT_WAIFU_MERGE_SEND_DELAY_MS
@@ -216,6 +220,43 @@ fun WaifuModeSettingsScreen(
                             }
                         )
                     }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.waifu_show_thinking),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.waifu_show_thinking_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                    }
+
+                    Switch(
+                        checked = showThinking,
+                        onCheckedChange = { enabled ->
+                            saveSettings {
+                                waifuPreferences.saveWaifuShowThinking(enabled)
+                            }
+                        }
+                    )
                 }
             }
 

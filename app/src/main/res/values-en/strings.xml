@@ -8581,4 +8581,6 @@
     <string name="manual_reply_trigger">Let It Reply</string>
     <string name="manual_reply_no_pending">No messages waiting for a reply</string>
     <string name="manual_reply_attachment_hint">In Manual Reply mode, send messages with attachments or quotes using \"Let It Reply\"</string>
+    <string name="waifu_show_thinking">Show Thinking in Waifu Mode</string>
+    <string name="waifu_show_thinking_desc">When on, the reasoning is attached to the first message once a Waifu-mode reply finishes, shown as a collapsible \"Thinking Process\" block (still controlled by the global Show Thinking setting).</string>
 </resources>

@@ -37,6 +37,7 @@ class WaifuPreferences private constructor(private val context: Context) {
         val WAIFU_ENABLE_SELFIE = booleanPreferencesKey("waifu_enable_selfie") // 是否启用自拍功能
         val WAIFU_ENABLE_MERGE_SEND = booleanPreferencesKey("waifu_enable_merge_send") // 是否启用合并发送
         val WAIFU_MERGE_SEND_DELAY_MS = intPreferencesKey("waifu_merge_send_delay_ms") // 合并发送等待时间
+        val WAIFU_SHOW_THINKING = booleanPreferencesKey("waifu_show_thinking") // Waifu模式下是否保留并显示思考链
         val WAIFU_CUSTOM_PROMPT = stringPreferencesKey("waifu_custom_prompt") // Waifu模式额外提示词
         val WAIFU_SELFIE_PROMPT = stringPreferencesKey("waifu_selfie_prompt") // 自拍功能的外貌提示词
 
@@ -48,6 +49,7 @@ class WaifuPreferences private constructor(private val context: Context) {
         const val DEFAULT_WAIFU_ENABLE_SELFIE = false // 默认不启用自拍功能
         const val DEFAULT_WAIFU_ENABLE_MERGE_SEND = false // 默认关闭合并发送
         const val DEFAULT_WAIFU_MERGE_SEND_DELAY_MS = 5000
+        const val DEFAULT_WAIFU_SHOW_THINKING = true // 默认在Waifu模式下显示思考链
         const val DEFAULT_WAIFU_CUSTOM_PROMPT = "你必须遵守：禁止使用动作表情，禁止描述动作表情，只允许使用纯文本进行对话。" // 默认Waifu附加提示词
         const val DEFAULT_WAIFU_SELFIE_PROMPT = "kipfel vrchat, long hair, Matcha color hair, purple eyes, sweater vest, black skirt, black necktie, collared shirt, long sleeves, black headwear, beanie, pleated skirt, hair bun, white shirt, hair ribbon, hairclip, hair between eyes, black footwear, blush, hair ornament, cat hat, very long hair, sweater, animal ear headwear, bag, bandaid on leg, socks" // 默认外貌提示词
     }
@@ -86,6 +88,11 @@ class WaifuPreferences private constructor(private val context: Context) {
     val waifuMergeSendDelayMsFlow: Flow<Int> =
         context.waifuDataStore.data.map { preferences ->
             preferences[WAIFU_MERGE_SEND_DELAY_MS] ?: DEFAULT_WAIFU_MERGE_SEND_DELAY_MS
+        }
+
+    val waifuShowThinkingFlow: Flow<Boolean> =
+        context.waifuDataStore.data.map { preferences ->
+            preferences[WAIFU_SHOW_THINKING] ?: DEFAULT_WAIFU_SHOW_THINKING
         }
 
     val waifuCustomPromptFlow: Flow<String> =
@@ -141,6 +148,12 @@ class WaifuPreferences private constructor(private val context: Context) {
         }
     }
 
+    suspend fun saveWaifuShowThinking(showThinking: Boolean) {
+        context.waifuDataStore.edit { preferences ->
+            preferences[WAIFU_SHOW_THINKING] = showThinking
+        }
+    }
+
     suspend fun saveWaifuCustomPrompt(prompt: String) {
         context.waifuDataStore.edit { preferences ->
             preferences[WAIFU_CUSTOM_PROMPT] = prompt
@@ -167,7 +180,8 @@ class WaifuPreferences private constructor(private val context: Context) {
             WAIFU_REMOVE_PUNCTUATION,
             WAIFU_ENABLE_EMOTICONS,
             WAIFU_ENABLE_SELFIE,
-            WAIFU_ENABLE_MERGE_SEND
+            WAIFU_ENABLE_MERGE_SEND,
+            WAIFU_SHOW_THINKING
         )
     }
 
