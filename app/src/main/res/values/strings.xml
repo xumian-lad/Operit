@@ -8590,4 +8590,13 @@
     <string name="worldbook_import_untitled_entry">条目 %1$d</string>
     <string name="worldbook_import_default_name">导入的世界书</string>
     <string name="worldbook_import_tag_description">从文件 %1$s 导入的世界书，共 %2$d 个条目。</string>
+    <string name="cross_window_memory">新窗口读取上一个窗口记录</string>
+    <string name="cross_window_memory_desc">开启后，对话会把同一角色上一个对话的最近消息作为历史摘要放进提示词（不会显示为消息）</string>
+    <string name="cross_window_memory_count_title">读取条数</string>
+    <string name="cross_window_memory_count_desc">从上一个对话末尾读取的消息条数（100–500）</string>
+    <string name="cross_window_memory_count_value">%1$d 条</string>
+    <string name="cross_window_memory_user_label">用户</string>
+    <string name="cross_window_memory_ai_label">助手</string>
+    <string name="cross_window_memory_summary_label">摘要</string>
+    <string name="cross_window_memory_prompt_intro">以下是你与用户在上一个对话窗口中的最近记录（已压缩，每条可能被截断）。把它当作你们之前的经历来延续，不要逐字复述，也不要说你看到了这份记录。</string>
 </resources>

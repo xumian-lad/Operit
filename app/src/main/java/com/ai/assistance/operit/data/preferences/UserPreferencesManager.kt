@@ -318,6 +318,11 @@ class UserPreferencesManager private constructor(private val context: Context) {
         // 手动回复模式：发送只追加用户消息，不触发 AI，需手动点击「让他回复」
         private val MANUAL_REPLY_MODE_ENABLED =
             booleanPreferencesKey("manual_reply_mode_enabled")
+        // 跨窗口记忆：新对话读取同一角色上一个对话的最近 N 条消息，作为提示词中的历史摘要块
+        private val CROSS_WINDOW_MEMORY_ENABLED =
+            booleanPreferencesKey("cross_window_memory_enabled")
+        private val CROSS_WINDOW_MEMORY_MESSAGE_COUNT =
+            intPreferencesKey("cross_window_memory_message_count")
 
         // 最近使用颜色
         private val RECENT_COLORS = stringPreferencesKey("recent_colors")
@@ -342,6 +347,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
         const val SYSTEM_FONT_CURSIVE = "cursive"
 
         const val DEFAULT_LONG_PASTED_TEXT_FILE_THRESHOLD = 3000
+        const val DEFAULT_CROSS_WINDOW_MEMORY_MESSAGE_COUNT = 100
+        const val MIN_CROSS_WINDOW_MEMORY_MESSAGE_COUNT = 100
+        const val MAX_CROSS_WINDOW_MEMORY_MESSAGE_COUNT = 500
     }
 
     // 获取应用语言设置
@@ -647,6 +655,17 @@ class UserPreferencesManager private constructor(private val context: Context) {
             preferences[MANUAL_REPLY_MODE_ENABLED] ?: false
         }
 
+    val crossWindowMemoryEnabled: Flow<Boolean> =
+        context.userPreferencesDataStore.data.map { preferences ->
+            preferences[CROSS_WINDOW_MEMORY_ENABLED] ?: false
+        }
+
+    val crossWindowMemoryMessageCount: Flow<Int> =
+        context.userPreferencesDataStore.data.map { preferences ->
+            (preferences[CROSS_WINDOW_MEMORY_MESSAGE_COUNT] ?: DEFAULT_CROSS_WINDOW_MEMORY_MESSAGE_COUNT)
+                .coerceIn(MIN_CROSS_WINDOW_MEMORY_MESSAGE_COUNT, MAX_CROSS_WINDOW_MEMORY_MESSAGE_COUNT)
+        }
+
     // 获取最近使用颜色
     val recentColorsFlow: Flow<List<Int>> =
         context.userPreferencesDataStore.data.map { preferences ->
@@ -722,6 +741,19 @@ class UserPreferencesManager private constructor(private val context: Context) {
     suspend fun saveManualReplyModeEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[MANUAL_REPLY_MODE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun saveCrossWindowMemoryEnabled(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[CROSS_WINDOW_MEMORY_ENABLED] = enabled
+        }
+    }
+
+    suspend fun saveCrossWindowMemoryMessageCount(count: Int) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[CROSS_WINDOW_MEMORY_MESSAGE_COUNT] =
+                count.coerceIn(MIN_CROSS_WINDOW_MEMORY_MESSAGE_COUNT, MAX_CROSS_WINDOW_MEMORY_MESSAGE_COUNT)
         }
     }
 

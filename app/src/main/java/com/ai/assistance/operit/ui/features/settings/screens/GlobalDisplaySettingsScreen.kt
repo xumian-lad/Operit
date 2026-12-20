@@ -77,6 +77,13 @@ fun GlobalDisplaySettingsScreen(
     val keepScreenOn by apiPreferences.keepScreenOnFlow.collectAsState(initial = true)
     val convertLongPastedTextToFile by userPreferences.convertLongPastedTextToFile.collectAsState(initial = true)
     val manualReplyModeEnabled by userPreferences.manualReplyModeEnabled.collectAsState(initial = false)
+    val crossWindowMemoryEnabled by userPreferences.crossWindowMemoryEnabled.collectAsState(initial = false)
+    val crossWindowMemoryMessageCount by userPreferences.crossWindowMemoryMessageCount.collectAsState(
+        initial = UserPreferencesManager.DEFAULT_CROSS_WINDOW_MEMORY_MESSAGE_COUNT
+    )
+    var crossWindowMemorySliderValue by remember(crossWindowMemoryMessageCount) {
+        mutableFloatStateOf(crossWindowMemoryMessageCount.toFloat())
+    }
     val longPastedTextFileThreshold by userPreferences.longPastedTextFileThreshold.collectAsState(
         initial = UserPreferencesManager.DEFAULT_LONG_PASTED_TEXT_FILE_THRESHOLD
     )
@@ -362,6 +369,69 @@ fun GlobalDisplaySettingsScreen(
                 },
                 backgroundColor = componentBackgroundColor
             )
+
+            DisplayToggleItem(
+                title = stringResource(R.string.cross_window_memory),
+                subtitle = stringResource(R.string.cross_window_memory_desc),
+                checked = crossWindowMemoryEnabled,
+                onCheckedChange = {
+                    scope.launch {
+                        userPreferences.saveCrossWindowMemoryEnabled(it)
+                    }
+                },
+                backgroundColor = componentBackgroundColor
+            )
+
+            if (crossWindowMemoryEnabled) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(componentBackgroundColor)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.cross_window_memory_count_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.cross_window_memory_count_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Slider(
+                            value = crossWindowMemorySliderValue,
+                            onValueChange = { crossWindowMemorySliderValue = (it / 50f).roundToInt() * 50f },
+                            onValueChangeFinished = {
+                                scope.launch {
+                                    userPreferences.saveCrossWindowMemoryMessageCount(
+                                        crossWindowMemorySliderValue.roundToInt()
+                                    )
+                                }
+                            },
+                            valueRange = UserPreferencesManager.MIN_CROSS_WINDOW_MEMORY_MESSAGE_COUNT.toFloat()..
+                                UserPreferencesManager.MAX_CROSS_WINDOW_MEMORY_MESSAGE_COUNT.toFloat(),
+                            steps = 7,
+                            modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.cross_window_memory_count_value,
+                                crossWindowMemorySliderValue.roundToInt()
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
 
             DisplayToggleItem(
                 title = stringResource(R.string.long_pasted_text_to_file),

@@ -8602,4 +8602,13 @@
     <string name="worldbook_import_untitled_entry">Entry %1$d</string>
     <string name="worldbook_import_default_name">Imported world book</string>
     <string name="worldbook_import_tag_description">World book imported from %1$s, %2$d entries.</string>
+    <string name="cross_window_memory">New chat reads the previous chat</string>
+    <string name="cross_window_memory_desc">When on, a chat puts the latest messages of the same character\'s previous chat into the prompt as a history summary (not shown as messages)</string>
+    <string name="cross_window_memory_count_title">Messages to read</string>
+    <string name="cross_window_memory_count_desc">How many messages to read from the end of the previous chat (100–500)</string>
+    <string name="cross_window_memory_count_value">%1$d</string>
+    <string name="cross_window_memory_user_label">User</string>
+    <string name="cross_window_memory_ai_label">Assistant</string>
+    <string name="cross_window_memory_summary_label">Summary</string>
+    <string name="cross_window_memory_prompt_intro">Below are the latest records between you and the user from the previous chat window (compressed, entries may be truncated). Treat them as your shared past and continue from them; do not repeat them verbatim or mention that you were given this record.</string>
 </resources>

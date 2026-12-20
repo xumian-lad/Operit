@@ -513,6 +513,25 @@ class ChatHistoryManager private constructor(private val context: Context) {
             chatDao.getChatById(chatId)?.toChatHistory()
         }
 
+    /**
+     * 跨窗口记忆：找到与 [chatId] 绑定同一角色卡（或同一角色群组 / 同为未绑定）的上一个对话，
+     * 即在本对话创建之前创建、且已有消息的最近一个对话。
+     */
+    suspend fun findPreviousChatForSameCharacter(chatId: String): ChatHistory? =
+        withContext(Dispatchers.IO) {
+            val current = chatDao.getChatById(chatId) ?: return@withContext null
+            val groupId = current.characterGroupId
+            val cardName = current.characterCardName
+            val previous = when {
+                !groupId.isNullOrBlank() ->
+                    chatDao.getPreviousChatForCharacterGroup(groupId, chatId, current.createdAt)
+                !cardName.isNullOrBlank() ->
+                    chatDao.getPreviousChatForCharacterCard(cardName, chatId, current.createdAt)
+                else -> chatDao.getPreviousUnboundChat(chatId, current.createdAt)
+            }
+            previous?.toChatHistory()
+        }
+
     suspend fun getTotalChatCount(): Int {
         return withContext(Dispatchers.IO) { chatDao.getTotalChatCount() }
     }

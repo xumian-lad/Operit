@@ -34,6 +34,7 @@ import com.ai.assistance.operit.data.preferences.MemorySpaceProfileDocumentRepos
 import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.core.avatar.impl.factory.AvatarModelFactoryImpl
 import com.ai.assistance.operit.data.repository.AvatarRepository
+import com.ai.assistance.operit.data.repository.ChatHistoryManager
 import com.ai.assistance.operit.util.ChatMarkupRegex
 import com.ai.assistance.operit.util.ChatUtils
 import com.ai.assistance.operit.core.tools.ToolProgressBus
@@ -65,6 +66,12 @@ class ConversationService(
     companion object {
         private const val TAG = "ConversationService"
         private const val APPLY_FILE_TOOL_NAME = "apply_file"
+        private const val CROSS_WINDOW_MESSAGE_MAX_CHARS = 300
+        // 跨窗口记忆里去掉的工具/状态标记块
+        private val crossWindowMarkupRegex = Regex(
+            """<(tool|tool_result|status|tool-result)\b[^>]*?(/>|>.*?</\1>)""",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+        )
         private val fileRequestContentRegex = Regex(
             """<file-request-content\b[^>]*><!\[CDATA\[(.*?)\]\]></file-request-content>""",
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
@@ -80,6 +87,7 @@ class ConversationService(
     private val memorySpaceProfileDocumentRepository =
         MemorySpaceProfileDocumentRepository.getInstance(context)
     private val userPreferencesManager = UserPreferencesManager.getInstance(context)
+    private val chatHistoryManager by lazy { ChatHistoryManager.getInstance(context) }
     private val avatarRepository by lazy {
         AvatarRepository.getInstance(context, AvatarModelFactoryImpl())
     }
@@ -609,6 +617,8 @@ class ConversationService(
                         ""
                     }
                 AppLogger.d("petRules", avatarMoodRulesText)
+                // 跨窗口记忆：同一角色上一个对话的最近 N 条消息（只进提示词，不写入当前对话）
+                val previousWindowHistoryText = buildPreviousWindowHistoryText(chatId)
 
                 // 构建最终的系统提示词
                 val finalSystemPrompt = buildString {
@@ -620,6 +630,7 @@ class ConversationService(
                         append("\n</assistant_role>")
                     }
                     append(waifuRulesText)
+                    append(previousWindowHistoryText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
                         append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")
                         append(userProfileMarkdown)
@@ -1024,6 +1035,54 @@ class ConversationService(
                 }
             }
         } else ""
+    }
+
+    /**
+     * 跨窗口记忆块。开关开启时，取与当前对话绑定同一角色的上一个对话（本对话创建前、最近一个有消息的对话），
+     * 把它最后 N 条消息压缩成一段历史摘要，放进系统提示词。
+     * 每条消息去掉思考链与工具调用标记，并截断到 [CROSS_WINDOW_MESSAGE_MAX_CHARS] 字，控制提示词长度。
+     */
+    private suspend fun buildPreviousWindowHistoryText(chatId: String?): String {
+        if (chatId.isNullOrBlank()) return ""
+        if (!userPreferencesManager.crossWindowMemoryEnabled.first()) return ""
+        val count = userPreferencesManager.crossWindowMemoryMessageCount.first()
+        val previousChat = chatHistoryManager.findPreviousChatForSameCharacter(chatId) ?: return ""
+        val messages = chatHistoryManager.loadChatMessagesDesc(previousChat.id, count).reversed()
+        val globalUserName = displayPreferencesManager.globalUserName.first()?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.cross_window_memory_user_label)
+        val lines = messages.mapNotNull { message ->
+            val speaker = when (message.sender) {
+                "user" -> globalUserName
+                "ai" -> message.roleName.ifBlank { context.getString(R.string.cross_window_memory_ai_label) }
+                "summary" -> context.getString(R.string.cross_window_memory_summary_label)
+                else -> return@mapNotNull null
+            }
+            val text = compactHistoryContent(message.content)
+            if (text.isEmpty()) null else "$speaker: $text"
+        }
+        if (lines.isEmpty()) return ""
+        return buildString {
+            append("\n\n<previous_window_history title=\"")
+            append(previousChat.title.replace("\"", "'"))
+            append("\" messages=\"")
+            append(lines.size)
+            append("\">\n")
+            append(context.getString(R.string.cross_window_memory_prompt_intro))
+            append("\n")
+            lines.forEach { append(it).append("\n") }
+            append("</previous_window_history>")
+        }
+    }
+
+    private fun compactHistoryContent(content: String): String {
+        val withoutThinking = ChatUtils.removeThinkingContent(content)
+        val withoutTools = crossWindowMarkupRegex.replace(withoutThinking, " ")
+        val collapsed = withoutTools.replace(Regex("\\s+"), " ").trim()
+        return if (collapsed.length > CROSS_WINDOW_MESSAGE_MAX_CHARS) {
+            collapsed.take(CROSS_WINDOW_MESSAGE_MAX_CHARS) + "…"
+        } else {
+            collapsed
+        }
     }
 
     /**

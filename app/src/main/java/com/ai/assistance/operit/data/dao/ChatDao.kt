@@ -29,6 +29,43 @@ interface ChatDao {
     @Query("SELECT * FROM chats WHERE id = :chatId")
     suspend fun getChatById(chatId: String): ChatEntity?
 
+    /**
+     * 跨窗口记忆：同一角色卡在 [createdBefore] 之前创建、且有消息的最近一个对话（排除 [excludeChatId]）。
+     */
+    @Query(
+        "SELECT * FROM chats WHERE id != :excludeChatId AND characterCardName = :characterCardName " +
+            "AND characterGroupId IS NULL AND createdAt < :createdBefore " +
+            "AND EXISTS (SELECT 1 FROM messages WHERE messages.chatId = chats.id) " +
+            "ORDER BY createdAt DESC LIMIT 1"
+    )
+    suspend fun getPreviousChatForCharacterCard(
+        characterCardName: String,
+        excludeChatId: String,
+        createdBefore: Long
+    ): ChatEntity?
+
+    /** 跨窗口记忆：未绑定角色卡/群组的对话中，[createdBefore] 之前最近一个有消息的对话。 */
+    @Query(
+        "SELECT * FROM chats WHERE id != :excludeChatId AND characterCardName IS NULL " +
+            "AND characterGroupId IS NULL AND createdAt < :createdBefore " +
+            "AND EXISTS (SELECT 1 FROM messages WHERE messages.chatId = chats.id) " +
+            "ORDER BY createdAt DESC LIMIT 1"
+    )
+    suspend fun getPreviousUnboundChat(excludeChatId: String, createdBefore: Long): ChatEntity?
+
+    /** 跨窗口记忆：同一角色群组在 [createdBefore] 之前最近一个有消息的对话。 */
+    @Query(
+        "SELECT * FROM chats WHERE id != :excludeChatId AND characterGroupId = :characterGroupId " +
+            "AND createdAt < :createdBefore " +
+            "AND EXISTS (SELECT 1 FROM messages WHERE messages.chatId = chats.id) " +
+            "ORDER BY createdAt DESC LIMIT 1"
+    )
+    suspend fun getPreviousChatForCharacterGroup(
+        characterGroupId: String,
+        excludeChatId: String,
+        createdBefore: Long
+    ): ChatEntity?
+
     /** 插入或更新聊天 */
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertChat(chat: ChatEntity)
 
